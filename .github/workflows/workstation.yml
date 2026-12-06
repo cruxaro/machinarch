@@ -1,0 +1,58 @@
+name: Workstation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  workstation:
+    name: Workstation (Chromium)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24.14.1"
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: |
+          uv sync --locked
+          npm --prefix workstation ci
+      - name: Verify OpenAPI and generated types
+        run: |
+          uv run --no-sync machinarch serve --write-openapi "${RUNNER_TEMP}/openapi.json"
+          cmp docs/openapi.json "${RUNNER_TEMP}/openapi.json"
+          npm --prefix workstation run types:generate
+          git diff --exit-code -- workstation/src/api.generated.ts
+      - name: Type-check, lint and test
+        run: |
+          npm --prefix workstation run typecheck
+          npm --prefix workstation run lint
+          npm --prefix workstation run test
+      - name: Audit locked frontend dependencies
+        run: npm --prefix workstation audit --audit-level=low
+      - name: Build production assets and install the wheel
+        run: |
+          npm --prefix workstation run build
+          uv build --no-build-isolation
+          export UV_PROJECT_ENVIRONMENT=.package-env
+          uv sync --locked --no-dev --no-install-project
+          uv pip install --python .package-env --no-deps dist/*.whl
+          .package-env/bin/python -c "from machinarch.streaming.workstation import Workstation; assert Workstation.load()"
+      - name: Test the installed workstation over loopback
+        env:
+          M5_TEST_PYTHON: ../.package-env/bin/python
+        run: |
+          npm --prefix workstation exec -- playwright install --with-deps chromium
+          npm --prefix workstation run e2e

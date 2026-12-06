@@ -184,6 +184,92 @@ class Registry:
             "authoritative_event_metrics": record.dataset == "synthetic",
         }
 
+    def metadata(self, run: str) -> dict[str, JsonValue]:
+        """Project verified saved run information onto a path-free wire contract."""
+        if neural.is_neural(self.runs_root, run):
+            folder, meta = neural.read_run(self.runs_root, run)
+            report = neural.inspect(self.runs_root, run)
+            path = folder / "model" / "artifact.json"
+            if hash_file(path, MANIFEST_LIMIT) != meta.artifact:
+                raise DatasetError("neural model metadata integrity mismatch")
+            artifact = NeuralArtifact.model_validate_json(read_manifest(path))
+            if hash_file(folder / "model" / "weights.safetensors", 1024**2) != artifact.weights:
+                raise DatasetError("neural model weights integrity mismatch")
+            frozen = experiment(frozen_protocol())
+            train_start, train_end = frozen_protocol().split(meta.dataset).bounds("train")
+            model: dict[str, JsonValue] = {
+                "architecture": artifact.architecture.model_dump(mode="json"),
+                "artifact_sha256": meta.artifact.sha256,
+                "bytes": meta.artifact_bytes,
+                "threshold": neural._calibration(folder).threshold,
+                "latency_ms": dict(meta.latency_ms),
+            }
+            identity: dict[str, JsonValue] = {
+                "dataset": meta.dataset,
+                "dataset_sha256": meta.dataset_sha256,
+                "protocol_sha256": meta.experiment_sha256,
+                "commit_sha": meta.commit_sha,
+                "training_seed": meta.training_seed,
+                "feature_names": list(frozen.input_order),
+                "feature_schema_sha256": artifact.feature_schema_sha256,
+                "models": {DetectorId.TCN.value: model},
+                "training": {
+                    "start_clock_s": train_start,
+                    "end_clock_s": train_end,
+                    "fit_last_clock_s": meta.fit_last_clock_s,
+                    "monitor_first_clock_s": meta.monitor_first_clock_s,
+                    **meta.trace.model_dump(mode="json"),
+                },
+                "environment": {
+                    "hardware": meta.hardware,
+                    "device": meta.device,
+                    **artifact.dependencies,
+                },
+            }
+        else:
+            folder, record = classical.read_run(self.runs_root, run)
+            report = classical.report_bundle(folder, record)
+            controls = classical._controls(folder, record)
+            classical_models: dict[str, JsonValue] = {}
+            for kind in record.detectors:
+                saved = record.model_meta[kind.value]
+                if hash_file(folder / kind.value / "model.json", MANIFEST_LIMIT) != saved:
+                    raise DatasetError("classical model metadata integrity mismatch")
+                classical_models[kind.value] = {
+                    "artifact_sha256": saved.sha256,
+                    "bytes": record.model_bytes[kind.value],
+                    "threshold": controls.thresholds[kind.value],
+                    "fit_seconds": record.fit_seconds_by_detector.get(kind.value),
+                }
+            identity = {
+                "dataset": record.dataset,
+                "dataset_sha256": record.dataset_sha256,
+                "protocol_sha256": record.protocol_sha256,
+                "commit_sha": record.commit_sha,
+                "training_seed": frozen_protocol().seed,
+                "feature_names": list(record.feature_names),
+                "feature_schema_sha256": record.feature_schema_sha256,
+                "models": classical_models,
+                "training": {
+                    **record.train.model_dump(mode="json"),
+                    "seconds": record.training_seconds,
+                },
+                "environment": dict(record.environment),
+            }
+        validation = ScoringRecord.model_validate_json(read_manifest(folder / "validation.json"))
+        return {
+            "id": run,
+            **identity,
+            "validation": {
+                **validation.partition.model_dump(mode="json"),
+                "rows_per_second": validation.rows_per_second,
+            },
+            "evidence": {
+                "original": "evaluation" in report,
+                "fresh": "evaluation-fresh" in report,
+            },
+        }
+
     def benchmark(self, run: str, *, fresh: bool = False) -> JsonValue:
         if neural.is_neural(self.runs_root, run):
             return neural.inspect(self.runs_root, run).get(

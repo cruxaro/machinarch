@@ -67,6 +67,9 @@ def credential(directory: Path) -> Iterator[tuple[Path, str, Callable[[], None]]
 def serve(
     host: Annotated[str, typer.Option(help="Literal loopback address.")] = "127.0.0.1",
     port: Annotated[int, typer.Option(min=1, max=65535)] = 8765,
+    api_only: Annotated[
+        bool, typer.Option(help="Serve the local API without the workstation.")
+    ] = False,
     config: ConfigPath = DEFAULT_CONFIG,
     data_dir: DataRoot = Path("data"),
     runs_dir: Runs = Path("runs"),
@@ -80,6 +83,7 @@ def serve(
 
     from machinarch.streaming.api import authority, create_app, openapi
     from machinarch.streaming.registry import Registry
+    from machinarch.streaming.workstation import Workstation
 
     with operation():
         bind = authority(host, port)
@@ -88,6 +92,7 @@ def serve(
         if schema is not None:
             openapi(registry(schema), sources, limits)
             return
+        workstation = None if api_only else Workstation.load()
         family = socket.AF_INET6 if ipaddress.ip_address(host).version == 6 else socket.AF_INET
         with socket.socket(family, socket.SOCK_STREAM) as listener:
             if os.name == "nt":
@@ -100,8 +105,18 @@ def serve(
             except OSError:
                 raise DatasetError(f"cannot bind local API on {bind}") from None
             with credential(sources.work_root / "credentials") as (path, token, cleanup):
-                app = create_app(sources, limits, token, host=host, port=port, cleanup=cleanup)
+                app = create_app(
+                    sources,
+                    limits,
+                    token,
+                    host=host,
+                    port=port,
+                    cleanup=cleanup,
+                    workstation=workstation,
+                )
                 typer.echo(f"Local API http://{bind}")
+                if workstation is not None:
+                    typer.echo(f"Workstation http://{bind}/operations")
                 typer.echo(f"Read the local authorization credential from {path}")
                 opts = uvicorn.Config(
                     app,

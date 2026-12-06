@@ -7,10 +7,12 @@ import secrets
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
+from importlib.metadata import version
 from pathlib import Path
 from time import monotonic
 from typing import Annotated, Literal, cast
 
+import torch
 from fastapi import FastAPI, Query, Request
 from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
@@ -25,13 +27,28 @@ from machinarch.learning.detectors import DetectorId
 from machinarch.learning.protocol import DatasetKind
 from machinarch.neural.model import execution
 from machinarch.neural.protocol import Device
-from machinarch.streaming.contract import EventEnvelope, ExportReceipt, IncidentPage, SessionState
+from machinarch.streaming.contract import (
+    BenchmarkPage,
+    BenchmarkReport,
+    DatasetPage,
+    EngineInfo,
+    EventEnvelope,
+    ExportReceipt,
+    IncidentPage,
+    ModelPage,
+    RunMetadata,
+    RunPage,
+    SessionIndex,
+    SessionState,
+    TelemetryPage,
+)
 from machinarch.streaming.controller import Action, OpenSession, Service, ServiceError
 from machinarch.streaming.engine import MAX_REPLAY_ROWS, GapPolicy, PlaybackSpeed
 from machinarch.streaming.evidence import export
 from machinarch.streaming.registry import SERVICE_DETECTORS, PartitionName, Registry
+from machinarch.streaming.workstation import ASSET_PREFIX, Workstation
 from machinarch.telemetry.acquire import DatasetError, Manifest
-from machinarch.telemetry.metropt import CHANNEL_NAMES
+from machinarch.telemetry.metropt import CHANNEL_NAMES, CHANNELS
 from machinarch.telemetry.storage import open_normalized, query
 from machinarch.telemetry.synthetic import Scenario
 
@@ -67,7 +84,10 @@ def response(data: object) -> JSONResponse:
 
 
 class LocalGuard:
-    def __init__(self, app: ASGIApp, *, host: str, token: str) -> None:
+    def __init__(
+        self, app: ASGIApp, *, host: str, token: str, workstation: Workstation | None = None
+    ) -> None:
+        self.workstation = workstation
         self.app, self.host = app, host.encode("ascii")
         self.origin = b"http://" + self.host
         self.token = b"Bearer " + token.encode("ascii")
@@ -106,7 +126,23 @@ class LocalGuard:
         if origins and origins != [self.origin]:
             await error("invalid_origin", 403)(scope, receive, send)
             return
-        if scope["path"] != "/healthz":
+        path, method = scope["path"], scope["method"]
+        public = (
+            self.workstation is not None
+            and method in ("GET", "HEAD")
+            and self.workstation.public(path)
+        )
+        if (
+            self.workstation is not None
+            and method in ("GET", "HEAD")
+            and (
+                (public and scope.get("raw_path", path.encode()) != path.encode())
+                or (not public and path.startswith(ASSET_PREFIX))
+            )
+        ):
+            await error("not_found", 404)(scope, receive, send)
+            return
+        if path != "/healthz" and not public:
             auth = values(b"authorization")
             if len(auth) != 1 or not secrets.compare_digest(auth[0], self.token):
                 await error("authentication_required", 401)(scope, receive, send)
@@ -122,6 +158,12 @@ class LocalGuard:
         length = int(lengths[0]) if lengths else 0
         if length > MAX_BODY:
             await error("request_body_too_large", 413)(scope, receive, send)
+            return
+        if public and self.workstation is not None:
+            if length or values(b"transfer-encoding"):
+                await error("invalid_static_request", 400)(scope, receive, send)
+                return
+            await self.workstation.serve(path, method)(scope, receive, send)
             return
         if scope["method"] in ("POST", "PUT", "PATCH") or length or values(b"transfer-encoding"):
             try:
@@ -202,6 +244,7 @@ def create_app(
     host: str = HOST_DEFAULT,
     port: int = PORT_DEFAULT,
     cleanup: Callable[[], None] = lambda: None,
+    workstation: Workstation | None = None,
 ) -> FastAPI:
     expected_host = authority(host, port)
     service = Service(registry)
@@ -232,7 +275,7 @@ def create_app(
         lifespan=lifespan,
         redirect_slashes=False,
     )
-    app.add_middleware(LocalGuard, host=expected_host, token=token)
+    app.add_middleware(LocalGuard, host=expected_host, token=token, workstation=workstation)
     app.state.replay = service
 
     @app.exception_handler(ServiceError)
@@ -277,7 +320,18 @@ def create_app(
     async def ready() -> dict[str, str]:
         return {"status": "ready"}
 
-    @app.get("/api/v1/datasets")
+    @app.get("/api/v1/info", response_model=EngineInfo)
+    async def info() -> JSONResponse:
+        return response(
+            {
+                "api_version": "1.0",
+                "version": version("machinarch"),
+                "devices": ["cpu", "mps"] if torch.backends.mps.is_available() else ["cpu"],
+                "channels": [asdict(channel) for channel in CHANNELS],
+            }
+        )
+
+    @app.get("/api/v1/datasets", response_model=DatasetPage)
     async def datasets() -> JSONResponse:
         def inventory() -> list[object]:
             items: list[object] = [
@@ -302,13 +356,17 @@ def create_app(
                         ),
                         "sha256": normalized.replay_sha256,
                         "license": "CC BY 4.0",
+                        "raw_sha256": normalized.source.sha256,
+                        "first_clock_s": normalized.parts[0].first_clock_s,
+                        "last_clock_s": normalized.parts[-1].last_clock_s,
+                        "rows": normalized.rows,
                     }
                 )
             return items
 
         return response({"items": await local(inventory)})
 
-    @app.get("/api/v1/runs")
+    @app.get("/api/v1/runs", response_model=RunPage)
     async def runs(offset: Offset = 0, limit: Limit = 16) -> JSONResponse:
         def inventory() -> dict[str, object]:
             ids = registry.run_ids()
@@ -320,7 +378,11 @@ def create_app(
 
         return response(await local(inventory))
 
-    @app.get("/api/v1/models")
+    @app.get("/api/v1/runs/{identity}", response_model=RunMetadata)
+    async def run_metadata(identity: ParamId) -> JSONResponse:
+        return response(await local(lambda: registry.metadata(identity)))
+
+    @app.get("/api/v1/models", response_model=ModelPage)
     async def models(offset: Offset = 0, limit: Limit = 16) -> JSONResponse:
         def inventory() -> dict[str, object]:
             ids = registry.run_ids()
@@ -335,7 +397,7 @@ def create_app(
 
         return response(await local(inventory))
 
-    @app.get("/api/v1/benchmarks")
+    @app.get("/api/v1/benchmarks", response_model=BenchmarkPage | BenchmarkReport)
     async def benchmarks(
         run: Annotated[str | None, Query(pattern=r"^[0-9a-f]{32}$")] = None,
         comparison: Annotated[str | None, Query(pattern=r"^[0-9a-f]{32}$")] = None,
@@ -360,24 +422,39 @@ def create_app(
             }
         )
 
-    @app.get("/api/v1/telemetry")
+    @app.get("/api/v1/telemetry", response_model=TelemetryPage)
     async def telemetry(
         start: Annotated[str, Query(min_length=19, max_length=32)],
         end: Annotated[str, Query(min_length=19, max_length=32)],
         channels: Annotated[str, Query(min_length=1, max_length=256)],
         limit: Annotated[int, Query(ge=1, le=256)] = 64,
+        after_clock: Annotated[int | None, Query(ge=0, le=253402300799)] = None,
+        after_row: Annotated[int | None, Query(ge=1, le=MAX_REPLAY_ROWS)] = None,
     ) -> JSONResponse:
         selected = channels.split(",")
         if len(set(selected)) != len(selected) or not set(selected) <= set(CHANNEL_NAMES):
             raise ServiceError("invalid_channels", 422)
 
+        if (after_clock is None) != (after_row is None):
+            raise ServiceError("invalid_telemetry_cursor", 422)
+        cursor = (
+            (after_clock, after_row) if after_clock is not None and after_row is not None else None
+        )
+
         def read() -> list[dict[str, object]]:
             folder, manifest = open_normalized(registry.data_root)
-            return query(folder, manifest, limits, start, end, selected, limit)
+            return query(folder, manifest, limits, start, end, selected, limit, after=cursor)
 
         return response({"dataset": "metropt3", "items": await local(read)})
 
     last_create = -float("inf")
+
+    @app.get("/api/v1/replay/sessions", response_model=SessionIndex)
+    async def active_session() -> JSONResponse:
+        current = service.session
+        return response(
+            {"session": current.snapshot() if current and not current.terminal else None}
+        )
 
     @app.post("/api/v1/replay/sessions", status_code=201, response_model=SessionState)
     async def create(body: Create) -> JSONResponse:
@@ -478,7 +555,10 @@ def create_app(
     schema = app.openapi()
     components = schema["components"]
     components["securitySchemes"] = {"LocalBearer": {"type": "http", "scheme": "bearer"}}
-    components["schemas"]["EventEnvelope"] = EventEnvelope.model_json_schema()
+    event_schema = EventEnvelope.model_json_schema(ref_template="#/components/schemas/{model}")
+    for name, definition in event_schema.pop("$defs", {}).items():
+        components["schemas"].setdefault(name, definition)
+    components["schemas"]["EventEnvelope"] = event_schema
     schema["security"] = [{"LocalBearer": []}]
     schema["paths"]["/healthz"]["get"]["security"] = []
     schema["paths"]["/api/v1/replay/sessions/{identity}/events"]["get"]["x-event-envelope"] = {

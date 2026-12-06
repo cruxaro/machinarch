@@ -50,6 +50,24 @@
         }
       }
     },
+    "/api/v1/info": {
+      "get": {
+        "summary": "Info",
+        "operationId": "info_api_v1_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/datasets": {
       "get": {
         "summary": "Datasets",
@@ -59,7 +77,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetPage"
+                }
               }
             }
           }
@@ -101,7 +121,49 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RunPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{identity}": {
+      "get": {
+        "summary": "Run Metadata",
+        "operationId": "run_metadata_api_v1_runs__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunMetadata"
+                }
               }
             }
           },
@@ -153,7 +215,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ModelPage"
+                }
               }
             }
           },
@@ -249,7 +313,17 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/BenchmarkPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BenchmarkReport"
+                    }
+                  ],
+                  "title": "Response Benchmarks Api V1 Benchmarks Get"
+                }
               }
             }
           },
@@ -315,6 +389,42 @@
               "default": 64,
               "title": "Limit"
             }
+          },
+          {
+            "name": "after_clock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 253402300799,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After Clock"
+            }
+          },
+          {
+            "name": "after_row",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2000000,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After Row"
+            }
           }
         ],
         "responses": {
@@ -322,7 +432,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryPage"
+                }
               }
             }
           },
@@ -340,6 +452,22 @@
       }
     },
     "/api/v1/replay/sessions": {
+      "get": {
+        "summary": "Active Session",
+        "operationId": "active_session_api_v1_replay_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionIndex"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Create",
         "operationId": "create_api_v1_replay_sessions_post",
@@ -675,6 +803,84 @@
   },
   "components": {
     "schemas": {
+      "BenchmarkPage": {
+        "properties": {
+          "run_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            "type": "array",
+            "title": "Run Ids"
+          },
+          "comparison_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            "type": "array",
+            "title": "Comparison Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_ids",
+          "comparison_ids"
+        ],
+        "title": "BenchmarkPage"
+      },
+      "BenchmarkReport": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "report": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "available",
+          "report"
+        ],
+        "title": "BenchmarkReport"
+      },
+      "ChannelInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "analog",
+              "digital"
+            ],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "unit",
+          "kind"
+        ],
+        "title": "ChannelInfo"
+      },
       "Control": {
         "properties": {
           "action": {
@@ -838,6 +1044,174 @@
         ],
         "title": "Create"
       },
+      "DatasetInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "metropt3",
+              "synthetic"
+            ],
+            "title": "Id"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "clock_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clock Basis"
+          },
+          "classification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "raw_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Sha256"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "first_clock_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Clock S"
+          },
+          "last_clock_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Clock S"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "available"
+        ],
+        "title": "DatasetInfo"
+      },
+      "DatasetPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetInfo"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "DatasetPage"
+      },
+      "EngineInfo": {
+        "properties": {
+          "api_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Api Version"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "devices": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "cpu",
+                "mps"
+              ]
+            },
+            "type": "array",
+            "title": "Devices"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelInfo"
+            },
+            "type": "array",
+            "title": "Channels"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "api_version",
+          "version",
+          "devices",
+          "channels"
+        ],
+        "title": "EngineInfo"
+      },
       "ExportReceipt": {
         "properties": {
           "bundle": {
@@ -968,6 +1342,99 @@
         "title": "IncidentRecord"
       },
       "JsonValue": {},
+      "ModelPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ModelSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "offset"
+        ],
+        "title": "ModelPage"
+      },
+      "ModelSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id"
+          },
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "metropt3",
+              "synthetic"
+            ],
+            "title": "Dataset"
+          },
+          "detectors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detectors"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "annotation_assumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annotation Assumption"
+          },
+          "authoritative_event_metrics": {
+            "type": "boolean",
+            "title": "Authoritative Event Metrics"
+          },
+          "detector": {
+            "type": "string",
+            "title": "Detector"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "dataset",
+          "detectors",
+          "seed",
+          "annotation_assumption",
+          "authoritative_event_metrics",
+          "detector"
+        ],
+        "title": "ModelSummary"
+      },
       "Regime": {
         "type": "string",
         "enum": [
@@ -977,6 +1444,198 @@
           "unknown"
         ],
         "title": "Regime"
+      },
+      "RunMetadata": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id"
+          },
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "metropt3",
+              "synthetic"
+            ],
+            "title": "Dataset"
+          },
+          "dataset_sha256": {
+            "type": "string",
+            "title": "Dataset Sha256"
+          },
+          "protocol_sha256": {
+            "type": "string",
+            "title": "Protocol Sha256"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "training_seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Training Seed"
+          },
+          "feature_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Feature Names"
+          },
+          "feature_schema_sha256": {
+            "type": "string",
+            "title": "Feature Schema Sha256"
+          },
+          "models": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Models"
+          },
+          "training": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Training"
+          },
+          "validation": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Validation"
+          },
+          "environment": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Environment"
+          },
+          "evidence": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "dataset",
+          "dataset_sha256",
+          "protocol_sha256",
+          "commit_sha",
+          "training_seed",
+          "feature_names",
+          "feature_schema_sha256",
+          "models",
+          "training",
+          "validation",
+          "environment",
+          "evidence"
+        ],
+        "title": "RunMetadata"
+      },
+      "RunPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RunSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "offset"
+        ],
+        "title": "RunPage"
+      },
+      "RunSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id"
+          },
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "metropt3",
+              "synthetic"
+            ],
+            "title": "Dataset"
+          },
+          "detectors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detectors"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "annotation_assumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annotation Assumption"
+          },
+          "authoritative_event_metrics": {
+            "type": "boolean",
+            "title": "Authoritative Event Metrics"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "dataset",
+          "detectors",
+          "seed",
+          "annotation_assumption",
+          "authoritative_event_metrics"
+        ],
+        "title": "RunSummary"
       },
       "Scenario": {
         "properties": {
@@ -1034,6 +1693,26 @@
           "amplitude"
         ],
         "title": "Scenario"
+      },
+      "SessionIndex": {
+        "properties": {
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session"
+        ],
+        "title": "SessionIndex"
       },
       "SessionState": {
         "properties": {
@@ -1417,6 +2096,32 @@
         ],
         "title": "TelemetryFrame"
       },
+      "TelemetryPage": {
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "const": "metropt3",
+            "title": "Dataset"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset",
+          "items"
+        ],
+        "title": "TelemetryPage"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1458,9 +2163,6 @@
         "title": "ValidationError"
       },
       "EventEnvelope": {
-        "$defs": {
-          "JsonValue": {}
-        },
         "additionalProperties": false,
         "properties": {
           "version": {
@@ -1491,7 +2193,7 @@
           },
           "data": {
             "additionalProperties": {
-              "$ref": "#/$defs/JsonValue"
+              "$ref": "#/components/schemas/JsonValue"
             },
             "title": "Data",
             "type": "object"

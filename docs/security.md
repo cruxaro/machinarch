@@ -46,3 +46,9 @@ The service is single-process and restricted to literal loopback. Requests must 
 Input bodies, headers, queries, concurrent requests, replay state, SSE journal, and export size have explicit limits. Bearer tokens and full telemetry payloads are excluded from application logs. Uvicorn ignores proxy headers and its access log is disabled. Local processes with the same user permissions can read that user's files. Orderly shutdown removes the credential file. A forced termination can leave a private file behind. A new process uses a new credential.
 
 Model and dataset registries stay read-only during serving. Separate drift and evidence outputs use staged publication and hashed manifests. Evidence exports omit credentials and model weights. A trusted manifest is required to establish what content was expected. [Local API and resource limits](streaming.md)
+
+## M5 browser surface
+
+Only exact shell paths and content-named build files are publicly readable. The production loader validates the bounded built inventory at startup and caches only listed bytes and media types. It does not resolve user-controlled paths on requests. The API guard still validates literal Host and same-origin Origin on shell and asset requests. API routes keep bearer authentication and the explicit control header. The default production process serves both surfaces.
+
+The shell sends no-store caching, anti-framing, no-referrer and MIME protections. CSP permits local scripts, connections, images, fonts and style sheets. Inline style attributes support the Canvas widget and chart sizing. CSP disables inline scripts, eval, objects, remote origins and forms. Hashed static assets use immutable caching. Fetch sends the credential in the Authorization header from volatile tab memory. The app has no browser persistence, cookies, analytics, or service worker. Lock and refresh clear the credential. [Browser verification and usage](workstation.md)

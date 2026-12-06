@@ -94,6 +94,16 @@ uv run --no-sync machinarch incident verify BUNDLE_DIRECTORY
 
 Replay uses a verified saved run with its original threshold. The synthetic demonstration uses the accepted seed 1749 synthetic TCN and requires no industrial dataset. Use `--run RUN_ID` for another compatible saved run, or `--detector pca` for the accepted comparison. The local service prints the path to its session credential. [API, SSE, replay controls and resource limits](docs/streaming.md)
 
+## Open the workstation
+
+```sh
+npm --prefix workstation ci
+npm --prefix workstation run build
+uv run --no-sync machinarch serve --host 127.0.0.1 --port 8765
+```
+
+Open the local workstation URL and paste the credential from the private file printed by the CLI. The browser keeps it in memory. The five pages share one active replay. See the [workstation build, usage and verification guide](docs/workstation.md).
+
 ## Development
 
 ```sh

@@ -24,6 +24,10 @@ M3 calibrates with the accepted M2 alarm policy. A comparison reads verified ori
 
 The replay registry loads verified dataset and run inputs. A framework-independent cursor drives the existing partition stream and batch scorers, then advances the incremental incident machine per observation. The controller coordinates delivery, reconstructs seek prefixes and assigns replay generations. Advisory drift and incident export consume the same row information. The FastAPI transport validates local requests and exposes an SSE journal shared by all clients. [Streaming contract](streaming.md)
 
-M5 adds the workstation. M6 verifies the complete release.
+## M5 workstation
+
+React routes share an in-memory session store and a single authenticated fetch-based SSE connection. Vite builds the app into optional Python package assets. The existing loopback request guard authorizes exact public shell and asset paths, and retains API authentication. The chart system uses one Canvas renderer with synchronized panes and bounded source observations. Experiments and evaluation project verified saved artifacts without fitting or recalibrating models. [Workstation architecture and commands](workstation.md)
+
+M6 verifies the complete release.
 
 Keep sensor faults and missingness separate from machine anomaly scores. Missing and invalid scores carry a reason and an absent value.

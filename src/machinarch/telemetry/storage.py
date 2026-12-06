@@ -191,6 +191,8 @@ def query(
     end: str,
     channels: Sequence[str],
     limit: int,
+    *,
+    after: tuple[int, int] | None = None,
 ) -> list[dict[str, object]]:
     if (
         not channels
@@ -222,12 +224,17 @@ def query(
         *(name for channel in channels for name in (channel, f"{channel}_quality")),
     )
     selected = ", ".join(f'"{column}"' for column in columns)
+    predicate = " AND (clock_s > ? OR (clock_s = ? AND source_row > ?))" if after else ""
+    parameters: list[object] = [[str(path) for path in files], first, last]
+    if after is not None:
+        parameters.extend((after[0], after[0], after[1]))
+    parameters.append(limit)
     with TemporaryDirectory(prefix="machinarch-query-") as temp:
         with engine(limits, Path(temp) / "spill", files) as connection:
             connection.execute(
                 f"SELECT {selected} FROM read_parquet(?) WHERE clock_s >= ? AND clock_s < ? "
-                "ORDER BY clock_s, source_row LIMIT ?",
-                [[str(path) for path in files], first, last, limit],
+                f"{predicate} ORDER BY clock_s, source_row LIMIT ?",
+                parameters,
             )
             result: list[dict[str, object]] = []
             while batch := connection.fetchmany(min(limit, limits.max_batch_rows)):

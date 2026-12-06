@@ -90,6 +90,12 @@ The loopback API uses a per-process local credential, exact listening authority,
 
 Advisory drift profiles are derived from the original training partition and published separately from saved model artifacts. Incident evidence is a bounded, locally published bundle with a strict inventory and SHA-256 manifest. [Full streaming and evidence contract](docs/streaming.md)
 
+## M5 workstation contract
+
+The optional production frontend is served by the existing loopback process. Exact public routes expose the shell and named immutable assets. The API retains its bearer, Host, Origin and mutation controls. The browser holds the credential in memory and uses authenticated fetch for versioned SSE. A cursor resynchronization clears unrecoverable history and restores the current session generation and retained incidents. Charts keep bounded source-clock observations and preserve gaps and nulls.
+
+Verified runs, model identities and frozen benchmark reports are read-only from the workstation. Local evidence export uses the established incident limits and publication format. [Workstation contract](docs/workstation.md)
+
 ## v0.1.0 target
 
 The [roadmap](docs/roadmap.md) sequences the remaining work. Evaluation claims require the protocol in [docs/evaluation.md](docs/evaluation.md), documented dataset provenance, and reproducible detector artifacts.

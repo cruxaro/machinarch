@@ -4,7 +4,7 @@
 
 Start from a local checkout containing the accepted run artifacts. `machinarch serve --host 127.0.0.1 --port 8765` starts one Uvicorn process. IPv6 `::1` is supported with a bracketed HTTP authority. Interactive documentation is disabled. The server prints the path to a fresh credential file. Read it as a local secret and send its value in `Authorization: Bearer <credential>`. Mutating requests also require `X-Machinarch-Intent: control`. Browser clients use authenticated same-origin fetch for SSE. Use `Content-Type: application/json` on JSON requests.
 
-The service uses the registry under `data/` and `runs/` by default. `--data-dir`, `--runs-dir`, and `--work-dir` are local CLI options. The HTTP API accepts registered identities and has no path parameters representing file locations. Health is public on the exact listening authority. Every other route requires authentication.
+The service uses the registry under `data/` and `runs/` by default. `--data-dir`, `--runs-dir`, and `--work-dir` are local CLI options. The HTTP API accepts registered identities and has no path parameters representing file locations. Health is public on the exact listening authority. The optional workstation shell and its exact static assets are public on that same authority. API reads and writes require authentication.
 
 ## API v1
 
@@ -30,6 +30,10 @@ The [OpenAPI schema](openapi.json) is available on authenticated `GET /api/v1/op
 For example, an open request can contain `{"dataset":"synthetic","speed":"100x"}`. The default demonstration model is the accepted seed 1749 TCN for the requested dataset. `detector="pca"` selects the accepted classical comparison. Explicit saved runs may select MAD, EWMA, PCA, Isolation Forest or TCN when available in the run. `partition` defaults to `test`. CPU is the default. `device="mps"` requires the supported local PyTorch device and a saved neural model.
 
 Run IDs, session IDs, comparison IDs and evidence IDs use 32 lowercase hexadecimal characters. Errors use `{"error":{"code":"invalid_request"}}` with bounded code strings. Missing sessions or incidents use 404. Incompatible local artifacts and stale state use 409. Malformed inputs use 422, capacity and throttling use 429, and full export storage uses 507. The API does not echo rejected values or local paths. Benchmarks retain their saved metric availability and annotation assumptions. Synthetic results and source-local exploratory MetroPT-3 results remain distinct.
+
+### Workstation metadata
+
+Authenticated `GET /api/v1/info` provides API version, registered channel units and available execution devices. `GET /api/v1/replay/sessions` returns the single active session snapshot or null. `GET /api/v1/runs/{id}` projects verified run detail without host paths. Historical telemetry queries optionally accept a paired `after_clock` and `after_row` cursor, exclusive in source-clock and source-row ordering.
 
 ## Replay and recovery
 
@@ -107,3 +111,5 @@ machinarch stream synthetic --detector tcn-autoencoder --verify-offline
 ```
 
 The parity report compares the saved score files and finalized incident records and reports logical hashes separately from toleranced comparisons. `--profile` measures the cursor without per-row terminal output. [Measured local results](evaluation.md#m4-online-and-offline-parity)
+
+[Workstation usage, packaging and browser limits](workstation.md)

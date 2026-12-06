@@ -109,3 +109,94 @@ class EventEnvelope(Manifest):
         "heartbeat",
     ]
     data: dict[str, JsonValue]
+
+
+class ChannelInfo(Manifest):
+    name: str
+    source: str
+    unit: str
+    kind: Literal["analog", "digital"]
+
+
+class EngineInfo(Manifest):
+    api_version: Literal["1.0"]
+    version: str
+    devices: list[Device]
+    channels: list[ChannelInfo]
+
+
+class DatasetInfo(Manifest):
+    id: DatasetKind
+    available: bool
+    clock_basis: str | None = None
+    classification: str | None = None
+    sha256: str | None = None
+    raw_sha256: str | None = None
+    license: str | None = None
+    first_clock_s: int | None = None
+    last_clock_s: int | None = None
+    rows: int | None = None
+
+
+class DatasetPage(Manifest):
+    items: list[DatasetInfo]
+
+
+class RunSummary(Manifest):
+    id: Identity
+    dataset: DatasetKind
+    detectors: list[str]
+    seed: int | None
+    annotation_assumption: str | None
+    authoritative_event_metrics: bool
+
+
+class ModelSummary(RunSummary):
+    detector: str
+
+
+class RunPage(Manifest):
+    items: list[RunSummary]
+    total: int
+    offset: int
+
+
+class ModelPage(Manifest):
+    items: list[ModelSummary]
+    total: int
+    offset: int
+
+
+class RunMetadata(Manifest):
+    id: Identity
+    dataset: DatasetKind
+    dataset_sha256: str
+    protocol_sha256: str
+    commit_sha: str
+    training_seed: int | None
+    feature_names: list[str]
+    feature_schema_sha256: str
+    models: dict[str, JsonValue]
+    training: dict[str, JsonValue]
+    validation: dict[str, JsonValue]
+    environment: dict[str, JsonValue]
+    evidence: dict[str, bool]
+
+
+class BenchmarkReport(Manifest):
+    available: bool
+    report: JsonValue
+
+
+class BenchmarkPage(Manifest):
+    run_ids: list[Identity]
+    comparison_ids: list[Identity]
+
+
+class TelemetryPage(Manifest):
+    dataset: Literal["metropt3"]
+    items: list[dict[str, JsonValue]]
+
+
+class SessionIndex(Manifest):
+    session: SessionState | None
