@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-dependencies = ["duckdb>=1.5,<2", "numpy>=2.2,<3", "polars>=1.36,<2", "pydantic>=2.12,<3", "scikit-learn>=1.9,<2", "safetensors>=0.6,<1", "torch>=2.10,<3", "typer>=0.21,<1"]
+dependencies = ["duckdb>=1.5,<2", "fastapi>=0.115,<1", "numpy>=2.2,<3", "polars>=1.36,<2", "pydantic>=2.12,<3", "scikit-learn>=1.9,<2", "safetensors>=0.6,<1", "torch>=2.10,<3", "typer>=0.21,<1", "uvicorn>=0.34,<1"]
 
 [project.scripts]
 machinarch = "machinarch.cli:app"
@@ -19,7 +19,7 @@ requires = ["uv_build==0.13.13"]
 build-backend = "uv_build"
 
 [dependency-groups]
-dev = ["hypothesis", "mypy", "pip-audit", "pytest", "ruff", "uv_build==0.13.13"]
+dev = ["httpx>=0.28,<1", "hypothesis", "mypy", "pip-audit", "pytest", "ruff", "uv_build==0.13.13"]
 
 [tool.uv]
 required-version = ">=0.13.13"

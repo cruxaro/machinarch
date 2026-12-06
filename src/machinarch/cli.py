@@ -18,6 +18,7 @@ from machinarch.m2_cli import (
     score_model,
     train_model,
 )
+from machinarch.m4_cli import incident_app, serve, stream
 
 app = typer.Typer(
     help="Inspect local telemetry, datasets, configuration and runtime.",
@@ -34,6 +35,9 @@ app.command("train")(train_model)
 app.command("score")(score_model)
 app.command("evaluate")(evaluate_run)
 app.command("benchmark")(benchmark_run)
+app.command()(serve)
+app.command()(stream)
+app.add_typer(incident_app, name="incident")
 
 ConfigPath = Annotated[Path, typer.Option("--config", help="Path to a local TOML file.")]
 

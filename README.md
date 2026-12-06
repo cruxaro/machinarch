@@ -1,6 +1,6 @@
 # Machinarch
 
-Machinarch is a local-first industrial telemetry and anomaly analysis engine. M1 acquires MetroPT-3, verifies its provenance, normalizes the CSV into wide Parquet, and provides bounded DuckDB queries and deterministic offline replay. It flags telemetry quality problems and summarizes compressor valve states. It also generates labeled synthetic sensor and acquisition faults. M2 adds four causal classical detectors, frozen validation calibration, and standalone real and synthetic evaluation.
+Machinarch is a local-first industrial telemetry and anomaly analysis engine. M1 acquires MetroPT-3, verifies its provenance, normalizes the CSV into wide Parquet, and provides bounded DuckDB queries and deterministic offline replay. It flags telemetry quality problems and summarizes compressor valve states. It also generates labeled synthetic sensor and acquisition faults. M2 adds four causal classical detectors and frozen validation calibration. M3 adds a causal temporal autoencoder. M4 replays the five saved detectors through an authenticated local API with SSE, incident tracking and evidence export.
 
 Machinarch is an experimental analytical system. It has no certification for industrial safety or control.
 
@@ -83,6 +83,17 @@ uv run --no-sync machinarch benchmark synthetic --neural --classical-run SYNTHET
 
 The original `benchmark DATASET` command still runs M2. Neural reports are published separately in `runs/`, with cohort comparisons under `runs/.comparisons/`. [M3 experiment](docs/evaluation.md#m3-temporal-experiment)
 
+## Stream saved inference
+
+```sh
+uv run --no-sync machinarch serve --host 127.0.0.1 --port 8765
+uv run --no-sync machinarch stream synthetic --limit 30
+uv run --no-sync machinarch stream metropt3 --detector pca --verify-offline
+uv run --no-sync machinarch incident verify BUNDLE_DIRECTORY
+```
+
+Replay uses a verified saved run with its original threshold. The synthetic demonstration uses the accepted seed 1749 synthetic TCN and requires no industrial dataset. Use `--run RUN_ID` for another compatible saved run, or `--detector pca` for the accepted comparison. The local service prints the path to its session credential. [API, SSE, replay controls and resource limits](docs/streaming.md)
+
 ## Development
 
 ```sh
@@ -96,6 +107,6 @@ uv build --no-build-isolation
 CI uses small local synthetic inputs on Linux, macOS and Windows. The FIFO check requires POSIX and the named-timezone DST check requires a host IANA database. The workflow audits locked dependencies through PyPI and smoke-tests the installed wheel. [Quality workflow](.github/workflows/quality.yml)
 
 - [Architecture](docs/architecture.md) and [roadmap](docs/roadmap.md)
-- [Dataset governance](docs/datasets.md) and [future evaluation](docs/evaluation.md)
+- [Dataset governance](docs/datasets.md) and [evaluation](docs/evaluation.md)
 - [Security](docs/security.md) and [reporting](SECURITY.md)
 - [Brand guidelines](assets/brand/README.md) and [Apache-2.0 license](LICENSE)

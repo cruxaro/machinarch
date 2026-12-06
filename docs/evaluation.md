@@ -91,3 +91,25 @@ All six neural fits selected epoch 8. Each MetroPT-3 fit sampled 4,000 windows p
 All three neural seeds matched one conditional MetroPT-3 event, while PCA matched both. Each neural seed detected two of the four events in each synthetic case.
 Isolation Forest exceeded the primary TCN on frozen-slice VUS-PR in both synthetic cases.
 The complete local reports retain each seed's training trace, validation candidates, test incident times, per-regime results, common-coverage comparisons, and execution measurements.
+
+## M4 online and offline parity
+
+M4 scores the verified original test partition using the accepted artifacts, train-fitted cadence, embargo, eligibility, and validation thresholds. It compares source rows, clocks, regimes, flatline masks, eligibility and reason codes exactly. Floating-point comparison uses absolute and relative tolerances of `1e-10` and `1e-12` for classical scores and contributions, and `2e-6` and `2e-5` for neural scores and contributions to allow float32 kernel differences. Threshold decisions and finalized incidents use exact comparison. The controller keeps the accepted canonical scoring block size independent of playback speed. Seek reconstructs a prefix through the same feature and incident engines.
+
+On the Apple M2 MacBook Air, each CPU detector replayed 660,116 frozen test rows. Each scored 640,028 rows and marked 20,088 unavailable, with zero inference failures. All five matched accepted scores bit for bit and reproduced the projected logical digest. TCN also matched exactly at 512 source rows per block. On the 4,800-row original synthetic test under explicit MPS, the maximum score difference versus saved CPU output was `8.28e-7`. The device-specific digest differed. All discrete values, threshold decisions and two finalized incidents agreed.
+
+| Detector | Matching finalized incidents | Unpaced CPU rows/s | Peak RSS MiB | Artifact initialization ms |
+| --- | ---: | ---: | ---: | ---: |
+| MAD | 20 | 22,957 | 431 | 9.1 |
+| EWMA | 693 | 22,607 | 411 | 9.3 |
+| PCA | 87 | 22,282 | 440 | 8.1 |
+| Isolation Forest | 78 | 21,547 | 426 | 12.8 |
+| TCN, seed 1749 | 10 | 19,701 | 359 | 10.2 |
+
+The unpaced table measures the complete test partition through the core cursor, including feature calculation and incident aggregation. Startup and the separate offline comparison pass are excluded. Artifact initialization measures validated model loading in an initialized process. The full normalized read reproduced the M1 digest across 1,516,948 rows at 145,040 rows/s. TCN CPU inference medians were 0.068 ms for one window and 4.41 ms for 256 windows, including normalization. Validated TCN model load plus first inference took 17.29 ms.
+
+The sustained 660,116-row loopback TCN replay took 58.85 s with 455 MiB peak RSS. Mean processing latency was 0.088 ms per row, including inference, diagnostics and event journaling. In eight loopback step-to-SSE trials, the first frame took 192 ms and warm frames took 1.0 to 2.3 ms. Reconnection resumed at the exact cursor in all eight trials. A client that withheld reads received an explicit resynchronization event, an expired cursor returned HTTP 409, and the shared journal peaked at 256 events. Seek reconstruction took 15.52 s to position 330,000 and 5.44 s backward to position 100,000. An exported three-row incident bundle passed integrity verification in 7.8 kB, with 0.47 s generation and response time. These single-machine timings describe the measured runs.
+
+The training-derived score PSI on the final 512 scored values was 1.893 for loaded operation and 0.104 for off or offloaded operation. The diagnostic describes differences from the training score distribution among observations in that regime. Score drift, physical feature drift and telemetry quality are presented separately. The local verification matched 69 saved model metadata, score and report manifests, neural weights, comparisons and held-out ledger files before and after replay.
+
+MetroPT-3 annotation alignment remains unresolved. M4 checks equivalence to the saved decisions and reports. Authoritative detection accuracy remains unavailable. [Streaming protocol and reproduction commands](streaming.md)

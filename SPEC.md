@@ -82,6 +82,14 @@ The neural registry uses strict JSON and bounded Safetensors, loaded only into t
 
 Training caps each regime at 4,000 fit and 1,500 monitor windows, uses one numerical thread and at most eight epochs, and checks a 180 s per-model training deadline at batch boundaries. Inference uses batches of at most 256 windows. Weights are capped at 1 MiB. Score partitions retain the M2 256 MiB storage cap, and artifacts are only published on successful completion. Process peak RSS is measured independently of allocator and storage limits.
 
+## M4 streaming contract
+
+A replay session loads one validated run and reuses its causal feature engine, model, training cadence, partition bounds, embargo and validation threshold. CPU is the default. Playback pacing changes delivery timing. All score and incident logic uses the source clock. An unavailable score is null and has an explicit reason.
+
+The loopback API uses a per-process local credential, exact listening authority, same-origin validation and an explicit control header. The versioned SSE protocol uses one bounded recent-event journal. A client outside that history receives a resynchronization requirement. Seek reconstructs the partition prefix before replacing session state. Stop and end of stream finalize provisional incidents at the observed boundary.
+
+Advisory drift profiles are derived from the original training partition and published separately from saved model artifacts. Incident evidence is a bounded, locally published bundle with a strict inventory and SHA-256 manifest. [Full streaming and evidence contract](docs/streaming.md)
+
 ## v0.1.0 target
 
 The [roadmap](docs/roadmap.md) sequences the remaining work. Evaluation claims require the protocol in [docs/evaluation.md](docs/evaluation.md), documented dataset provenance, and reproducible detector artifacts.

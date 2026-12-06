@@ -184,7 +184,11 @@ class NeuralModel:
             result, contributions=tuple(map(float, contributions)) if attribution else None
         )
 
-    def score_windows(self, batch: tuple[Feature, ...]) -> Numeric:
+    def score_windows(
+        self,
+        batch: tuple[Feature, ...],
+        contributions: dict[int, tuple[float, ...]] | None = None,
+    ) -> Numeric:
         indexes = [
             i
             for i, item in enumerate(batch)
@@ -194,7 +198,13 @@ class NeuralModel:
         for offset in range(0, len(indexes), self.protocol.infer_batch):
             selected = indexes[offset : offset + self.protocol.infer_batch]
             windows = np.asarray([batch[i].window for i in selected], dtype=np.float32)
-            result = self.residuals(windows).mean(axis=1)
+            residuals = self.residuals(windows)
+            result = residuals.mean(axis=1)
+            if contributions is not None:
+                contributions.update(
+                    (i, tuple(map(float, values)))
+                    for i, values in zip(selected, residuals, strict=True)
+                )
             values[selected] = np.where(np.isfinite(result), result, np.nan)
         return values
 

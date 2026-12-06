@@ -141,6 +141,10 @@ class PartitionStream:
         self.first_clock = self.last_clock = 0
 
     def __iter__(self) -> Iterator[Feature]:
+        for _, feature in self.pairs():
+            yield feature
+
+    def pairs(self) -> Iterator[tuple[Observation, Feature]]:
         for obs in self.data.partition(self.phase):
             self.rows += 1
             if self.rows > MAX_ROWS:
@@ -162,7 +166,7 @@ class PartitionStream:
                 self.by_regime[row.regime.value] += 1
             else:
                 self.reasons[row.reason] += 1
-            yield row
+            yield obs, row
 
     def record(self) -> PartitionRecord:
         if not self.rows:
@@ -260,7 +264,11 @@ REGIMES = tuple(Regime)
 REGIME_CODES = {regime.value: index for index, regime in enumerate(REGIMES)}
 
 
-def _score_batch(batch: tuple[Feature, ...], models: list[Model]) -> dict[DetectorId, Numeric]:
+def _score_batch(
+    batch: tuple[Feature, ...],
+    models: list[Model],
+    contributions: dict[DetectorId, dict[int, tuple[float, ...]]] | None = None,
+) -> dict[DetectorId, Numeric]:
     scores = {model.kind: np.full(len(batch), np.nan) for model in models}
     groups: dict[Regime, list[int]] = {regime: [] for regime in STABLE}
     for index, item in enumerate(batch):
@@ -273,10 +281,19 @@ def _score_batch(batch: tuple[Feature, ...], models: list[Model]) -> dict[Detect
         residuals = np.stack([cast(Numeric, batch[index].ewma_residual) for index in indexes])
         ordinals = np.asarray([batch[index].source_row for index in indexes], dtype=np.int64)
         for model in models:
-            values, _ = model.batch(regime, features, residuals, ordinals)
+            values, components = model.batch(regime, features, residuals, ordinals)
             if values is not None:
                 scores[model.kind][indexes] = np.where(np.isfinite(values), values, np.nan)
+            if contributions is not None and components is not None:
+                contributions.setdefault(model.kind, {}).update(
+                    (idx, tuple(map(float, row)))
+                    for idx, row in zip(indexes, components, strict=True)
+                )
     return scores
+
+
+def score_batch_rows(limits: ResourceLimits) -> int:
+    return min(limits.max_batch_rows, 8192, limits.max_memory_mib * 32)
 
 
 def _frame(
@@ -369,7 +386,7 @@ def score_partition(
     parts, size = [], 0
     detectors = [model.kind for model in scorers]
     digest = hashlib.sha256()
-    batch_rows = min(data.limits.max_batch_rows, 8192, data.limits.max_memory_mib * 32)
+    batch_rows = score_batch_rows(data.limits)
     for index, batch in enumerate(batched(stream, batch_rows)):
         if index >= MAX_SCORE_PARTS:
             raise DatasetError("score part budget exhausted")

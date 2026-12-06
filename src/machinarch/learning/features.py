@@ -38,6 +38,10 @@ class Observation:
     comp: float | None
     outlet: float | None
     measurement_reason: str | None = None
+    source_timestamp: str | None = None
+    measurements: tuple[float | None, ...] | None = None
+    quality_codes: tuple[int, ...] | None = None
+    acquisition_clock_regression: bool = False
 
     @classmethod
     def from_replay(cls, row: tuple[object, ...]) -> "Observation":
@@ -54,7 +58,18 @@ class Observation:
             reason = "invalid_measurement"
         elif Quality.MISSING in codes:
             reason = "missing_measurement"
-        return cls(cast(int, row[0]), cast(int, row[3]), analog, comp, outlet, reason)
+        return cls(
+            cast(int, row[0]),
+            cast(int, row[3]),
+            analog,
+            comp,
+            outlet,
+            reason,
+            cast(str, row[2]),
+            cast(tuple[float | None, ...], row[MEASUREMENT_START:QUALITY_START]),
+            cast(tuple[int, ...], row[QUALITY_START : QUALITY_START + len(CHANNELS)]),
+            cast(bool, row[4]),
+        )
 
     def logical(self) -> bytes:
         return logical_bytes(

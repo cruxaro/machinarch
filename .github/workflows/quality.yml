@@ -70,3 +70,6 @@ jobs:
           uv run --no-sync machinarch runs list
           uv run --no-sync machinarch dataset list
           uv run --no-sync machinarch synthetic generate --fault dropout --steps 8 --start 2 --length 2
+          uv run --no-sync machinarch stream --help
+          uv run --no-sync machinarch incident verify --help
+          uv run --no-sync machinarch serve --write-openapi "${RUNNER_TEMP}/machinarch-openapi.json"

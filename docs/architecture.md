@@ -20,8 +20,10 @@ The shared causal feature state can emit synchronized analog and valve windows a
 
 M3 calibrates with the accepted M2 alarm policy. A comparison reads verified original M2 scores and performs an independent fresh synthetic scoring pass with the saved numeric models and thresholds. Safetensors only supplies weights to a fixed local architecture. The experiment registry keeps neural evidence and new holdout identities alongside earlier runs.
 
-## Later milestones
+## M4 replay service
 
-M4 adds a loopback-only FastAPI and SSE stream with bounded queues and recovery semantics. M5 uses React, TypeScript and Apache ECharts to inspect signals, validity and alarms. M6 verifies the complete release.
+The replay registry loads verified dataset and run inputs. A framework-independent cursor drives the existing partition stream and batch scorers, then advances the incremental incident machine per observation. The controller coordinates delivery, reconstructs seek prefixes and assigns replay generations. Advisory drift and incident export consume the same row information. The FastAPI transport validates local requests and exposes an SSE journal shared by all clients. [Streaming contract](streaming.md)
+
+M5 adds the workstation. M6 verifies the complete release.
 
 Keep sensor faults and missingness separate from machine anomaly scores. Missing and invalid scores carry a reason and an absent value.

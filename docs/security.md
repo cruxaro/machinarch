@@ -38,3 +38,11 @@ The archived dependency lock controls installed wheel hashes. PyPI publishes adv
 - Audit locked dependencies on changes. Document known findings and remediation. Missing or invalid scores carry an explicit reason and no numeric value.
 
 Machinarch is experimental and has no certification for industrial safety or control. Keep it outside safety interlocks and equipment control loops.
+
+## M4 local threat model
+
+The service is single-process and restricted to literal loopback. Requests must use the exact configured Host to prevent DNS rebinding. Browser Origins must match the listening HTTP authority. CORS is disabled. The bearer credential is generated using the operating system's cryptographic randomness and written to a new private local file. The CLI reports only its path. Windows inherits the local account's directory permissions. Keep the work directory under that account's control. Credentials travel in Authorization headers. A separate required control header and Origin validation guard state-changing requests. The API serves no interactive documentation or user-supplied file paths.
+
+Input bodies, headers, queries, concurrent requests, replay state, SSE journal, and export size have explicit limits. Bearer tokens and full telemetry payloads are excluded from application logs. Uvicorn ignores proxy headers and its access log is disabled. Local processes with the same user permissions can read that user's files. An interrupted process can leave its private credential file behind. A new process uses a new credential.
+
+Model and dataset registries stay read-only during serving. Separate drift and evidence outputs use staged publication and hashed manifests. Evidence exports omit credentials and model weights. A trusted manifest is required to establish what content was expected. [Local API and resource limits](streaming.md)
