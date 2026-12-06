@@ -104,7 +104,7 @@ uv run --no-sync pytest -q
 uv build --no-build-isolation
 ```
 
-CI uses small local synthetic inputs on Linux, macOS and Windows. The FIFO check requires POSIX and the named-timezone DST check requires a host IANA database. The workflow audits locked dependencies through PyPI and smoke-tests the installed wheel. [Quality workflow](.github/workflows/quality.yml)
+CI uses small local synthetic inputs on Linux, macOS and Windows. The FIFO and subprocess SIGTERM checks require POSIX. The named-timezone DST check requires a host IANA database. The workflow audits locked dependencies through PyPI and smoke-tests the installed wheel. [Quality workflow](.github/workflows/quality.yml)
 
 - [Architecture](docs/architecture.md) and [roadmap](docs/roadmap.md)
 - [Dataset governance](docs/datasets.md) and [evaluation](docs/evaluation.md)

@@ -201,6 +201,7 @@ def create_app(
     *,
     host: str = HOST_DEFAULT,
     port: int = PORT_DEFAULT,
+    cleanup: Callable[[], None] = lambda: None,
 ) -> FastAPI:
     expected_host = authority(host, port)
     service = Service(registry)
@@ -214,10 +215,13 @@ def create_app(
             try:
                 yield
             finally:
-                expiry.cancel()
-                with suppress(asyncio.CancelledError):
-                    await expiry
-                await service.close()
+                try:
+                    cleanup()
+                finally:
+                    expiry.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await expiry
+                    await service.close()
 
     app = FastAPI(
         title="Machinarch local API",

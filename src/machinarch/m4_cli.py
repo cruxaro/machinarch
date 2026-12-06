@@ -6,7 +6,7 @@ import os
 import secrets
 import socket
 import stat
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from enum import StrEnum
 from pathlib import Path
@@ -51,16 +51,17 @@ class Speed(StrEnum):
 
 
 @contextmanager
-def credential(directory: Path) -> Iterator[tuple[Path, str]]:
+def credential(directory: Path) -> Iterator[tuple[Path, str, Callable[[], None]]]:
     directory = registry(directory)
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="session-", dir=directory) as temporary:
-        path = Path(temporary) / "credential"
+    temporary = TemporaryDirectory(prefix="session-", dir=directory)
+    with temporary as folder:
+        path = Path(folder) / "credential"
         token = secrets.token_urlsafe(32)
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, stat.S_IRUSR | stat.S_IWUSR)
         with os.fdopen(fd, "w", encoding="ascii") as writer:
             writer.write(token + "\n")
-        yield path, token
+        yield path, token, temporary.cleanup
 
 
 def serve(
@@ -98,8 +99,8 @@ def serve(
                 listener.listen(16)
             except OSError:
                 raise DatasetError(f"cannot bind local API on {bind}") from None
-            with credential(sources.work_root / "credentials") as (path, token):
-                app = create_app(sources, limits, token, host=host, port=port)
+            with credential(sources.work_root / "credentials") as (path, token, cleanup):
+                app = create_app(sources, limits, token, host=host, port=port, cleanup=cleanup)
                 typer.echo(f"Local API http://{bind}")
                 typer.echo(f"Read the local authorization credential from {path}")
                 opts = uvicorn.Config(

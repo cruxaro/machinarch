@@ -700,3 +700,61 @@ def test_export_storage_quota_is_explicit(loaded: Loaded, tmp_path: Path) -> Non
                 export(tmp_path, session, Alarm(1, "confirmed", 0, 10, 1, 1, 2), 1, 2)
         finally:
             asyncio.run(session.close())
+
+
+def test_cli_shutdown_removes_credential(tmp_path: Path) -> None:
+    import os
+    import socket
+    import subprocess
+    import sys
+    from time import monotonic, sleep
+
+    import httpx
+
+    if os.name == "nt":
+        pytest.skip("subprocess SIGTERM exercises graceful shutdown on POSIX")
+    with socket.socket() as available:
+        available.bind(("127.0.0.1", 0))
+        port = int(available.getsockname()[1])
+    work = tmp_path / "server-state"
+    log = tmp_path / "server.log"
+    with log.open("w", encoding="utf-8") as writer:
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "machinarch",
+                "serve",
+                "--port",
+                str(port),
+                "--work-dir",
+                str(work),
+            ],
+            stdout=writer,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=1, trust_env=False) as c:
+                deadline = monotonic() + 15
+                while monotonic() < deadline and process.poll() is None:
+                    try:
+                        if c.get("/healthz").status_code == 200:
+                            break
+                    except httpx.RequestError:
+                        pass
+                    sleep(0.05)
+                else:
+                    pytest.fail("CLI loopback service failed to start")
+            (file,) = (work / "credentials").glob("session-*/credential")
+            assert file.stat().st_mode & 0o777 == 0o600
+            token = file.read_text(encoding="ascii").strip()
+            assert len(token) >= 32
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=12)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=3)
+    assert not file.exists()
+    assert token not in log.read_text(encoding="utf-8")
