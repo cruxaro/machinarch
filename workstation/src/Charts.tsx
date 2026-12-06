@@ -19,6 +19,7 @@ use([
   GridComponent, MarkAreaComponent, MarkLineComponent, TooltipComponent, CanvasRenderer,
 ]);
 
+const CHART_LEFT = 194;
 const PALETTE = ['#79b4c6', '#90bca6', '#d2a778', '#a9b7db', '#b8b088', '#a4c4d4'];
 const REGIME: Record<string, number> = { unknown: 0, transition: 1, off_or_offloaded: 2, loaded: 3 };
 type Strip = { label: string; unit: string; key: string; digital?: boolean; values: (row: ChartRow) => number | null };
@@ -122,7 +123,7 @@ export function Charts({
     const ratio = usable / Math.max(1, strips.length);
     instance.setOption({
       animation: false, textStyle: { fontFamily: 'IBM Plex Mono', color: '#A1A7AE' },
-      grid: strips.map((_, i) => ({ left: 156, right: 26, outerBoundsMode: 'none', top: Math.round(ratio * i) + 9,
+      grid: strips.map((_, i) => ({ left: CHART_LEFT, right: 26, outerBoundsMode: 'none', top: Math.round(ratio * i) + 9,
         height: Math.max(22, Math.round(ratio) - 16), show: true, backgroundColor: '#14181b', borderColor: '#30373d' })),
       xAxis: strips.map((_, i) => ({
         gridIndex: i, type: 'category', data: names, boundaryGap: false, axisTick: { show: false },
@@ -158,7 +159,7 @@ export function Charts({
       dataZoom: [
         { type: 'inside', xAxisIndex: indexes, ...zoom.current, filterMode: 'none' },
         { id: 'window', type: 'slider', xAxisIndex: indexes, ...zoom.current, filterMode: 'none',
-          left: 156, right: 26, bottom: 4, height: 16, showDetail: false, showDataShadow: false,
+          left: CHART_LEFT, right: 26, bottom: 4, height: 16, showDetail: false, showDataShadow: false,
           backgroundColor: '#1C2126', borderColor: '#414952', fillerColor: 'rgba(240,163,51,0.19)' },
       ],
       series,
@@ -204,6 +205,6 @@ export function Charts({
 const formatted = (strip: Strip, row: ChartRow) => strip.key === 'regime'
   ? displayName(row.regime)
   : strip.key === 'quality' ? row.flag ? 'Flagged' : 'Usable'
-  : number(strip.values(row), 5) + (strip.unit ? ' ' + strip.unit : '');
+  : number(strip.values(row), 5) + (strip.unit && strip.unit !== '1' ? ' ' + strip.unit : '');
 
 const heightFor = (strips: number, scoring: boolean) => Math.max(224, strips * (scoring ? 63 : 77) + 48);
