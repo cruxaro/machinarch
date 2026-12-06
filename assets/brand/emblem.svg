@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img">
+  <title>Machinarch emblem</title>
+  <rect width="96" height="96" fill="#101214"/>
+  <path fill="#E6E8E9" d="M11 50V17L17 11H30L48 32L66 11H79L85 17V50H73V24L52 48H44L23 24V50Z"/>
+    <path fill="#A1A7AE" d="M11 50H23V72L17 78H11ZM73 50H85V78H79L73 72ZM27 33L43 51L40 55L27 43ZM69 33V43L56 55L53 51Z"/>
+    <path fill="#F0A333" d="M44 49H52L58 55V65L52 71V82L48 86L44 82V71L38 65V55Z"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img">
+  <title>Machinarch</title>
+  <rect width="32" height="32" fill="#101214"/>
+  <path fill="#E6E8E9" d="M4 26V7L6 5H10L16 13L22 5H26L28 7V26H24V11L17 20H15L8 11V26Z"/>
+  <path fill="#F0A333" d="M14 17H18L20 19V22L18 24V27L16 29L14 27V24L12 22V19Z"/>
+</svg>

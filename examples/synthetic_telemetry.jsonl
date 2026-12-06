@@ -1,0 +1,12 @@
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:00Z","channel":"synthetic.pressure","value":8.06,"validity":"valid"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:00Z","channel":"synthetic.vibration","value":1.15,"validity":"valid"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:01Z","channel":"synthetic.pressure","value":8.0,"validity":"valid"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:01Z","channel":"synthetic.vibration","value":1.18,"validity":"valid"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:02Z","channel":"synthetic.pressure","value":null,"validity":"missing"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:02Z","channel":"synthetic.vibration","value":1.16,"validity":"valid"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:03Z","channel":"synthetic.pressure","value":8.1,"validity":"valid"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:03Z","channel":"synthetic.vibration","value":1.28,"validity":"valid"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:04Z","channel":"synthetic.pressure","value":8.04,"validity":"valid"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:04Z","channel":"synthetic.vibration","value":null,"validity":"sensor_fault"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:05Z","channel":"synthetic.pressure","value":8.1,"validity":"valid"}}
+{"source":"synthetic","seed":1749,"sample":{"timestamp":"2025-01-01T00:00:05Z","channel":"synthetic.vibration","value":1.27,"validity":"valid"}}

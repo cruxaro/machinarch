@@ -1,0 +1,6 @@
+schema_version = 1
+
+[resources]
+max_batch_rows = 4096
+max_memory_mib = 256
+max_workers = 1

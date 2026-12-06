@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 128" role="img">
+  <title>MACHINARCH</title>
+  <rect width="500" height="128" fill="#101214"/>
+  <g transform="translate(18 16)">
+    <path fill="#E6E8E9" d="M11 50V17L17 11H30L48 32L66 11H79L85 17V50H73V24L52 48H44L23 24V50Z"/>
+    <path fill="#A1A7AE" d="M11 50H23V72L17 78H11ZM73 50H85V78H79L73 72ZM27 33L43 51L40 55L27 43ZM69 33V43L56 55L53 51Z"/>
+    <path fill="#F0A333" d="M44 49H52L58 55V65L52 71V82L48 86L44 82V71L38 65V55Z"/>
+  </g>
+  <path fill="#A1A7AE" d="M126 37H127V91H126Z"/>
+  <g fill="#E6E8E9" fill-rule="evenodd">
+    <path transform="translate(144 43)" d="M0 42V0H6L14 13L22 0H28V42H21V13L14 24L7 13V42Z"/>
+    <path transform="translate(178 43)" d="M0 42L8 0H20L28 42H21L19 32H9L7 42ZM10.5 25H17.5L14 7Z"/>
+    <path transform="translate(212 43)" d="M6 0H23L28 5V12H21V8L20 7H8L7 8V34L8 35H20L21 34V30H28V37L23 42H6L0 36V6Z"/>
+    <path transform="translate(246 43)" d="M0 0H7V17H21V0H28V42H21V24H7V42H0Z"/>
+    <path transform="translate(280 43)" d="M0 0H18V7H12.5V35H18V42H0V35H5.5V7H0Z"/>
+    <path transform="translate(304 43)" d="M0 42V0H7L21 27V0H28V42H21L7 15V42Z"/>
+    <path transform="translate(338 43)" d="M0 42L8 0H20L28 42H21L19 32H9L7 42ZM10.5 25H17.5L14 7Z"/>
+    <path transform="translate(372 43)" d="M0 0H22L28 6V19L22 25H20L28 42H20L12 25H7V42H0ZM7 7V18H19L21 16V9L19 7Z"/>
+    <path transform="translate(406 43)" d="M6 0H23L28 5V12H21V8L20 7H8L7 8V34L8 35H20L21 34V30H28V37L23 42H6L0 36V6Z"/>
+    <path transform="translate(440 43)" d="M0 0H7V17H21V0H28V42H21V24H7V42H0Z"/>
+  </g>
+</svg>

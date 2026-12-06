@@ -1,0 +1,41 @@
+[project]
+name = "machinarch"
+version = "0.1.0"
+description = "Local-first industrial telemetry and anomaly analysis"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = ["pydantic>=2.12,<3", "typer>=0.21,<1"]
+
+[project.scripts]
+machinarch = "machinarch.cli:app"
+
+[project.urls]
+Repository = "https://github.com/orivstelq/machinarch"
+
+[build-system]
+requires = ["uv_build==0.13.13"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["hypothesis", "mypy", "pip-audit", "pytest", "ruff", "uv_build==0.13.13"]
+
+[tool.uv]
+required-version = ">=0.13.13"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests", "examples"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-config --strict-markers"
