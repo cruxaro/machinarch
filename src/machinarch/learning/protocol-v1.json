@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "machinarch-classical-v1",
+  "metropt3": {
+    "train_start": "2020-02-01T00:00:00",
+    "validation_start": "2020-03-01T00:00:00",
+    "test_start": "2020-06-01T00:00:00",
+    "end": "2020-09-02T00:00:00"
+  },
+  "synthetic": {
+    "train_start": "2025-01-01T00:00:00",
+    "validation_start": "2025-01-02T00:00:00",
+    "test_start": "2025-01-03T00:00:00",
+    "end": "2025-01-04T00:00:00"
+  },
+  "clock": "unoffset_source_civil_seconds",
+  "cadence": "training_positive_delta_mode",
+  "embargo_seconds": 240,
+  "window_rows": 12,
+  "gap_factor": 1.5,
+  "ewma_alpha": 0.25,
+  "flatline_after": 60,
+  "seed": 1749,
+  "minimum_regime_rows": 128,
+  "max_training_rows_per_regime": 12000,
+  "pca_components": 6,
+  "forest_trees": 32,
+  "forest_samples": 256,
+  "quantiles": [0.9, 0.95, 0.975, 0.99, 0.995, 0.999, 0.9995, 0.9999],
+  "alarm": {
+    "incidents_per_day": 8.0,
+    "persistence": 3,
+    "minimum_seconds": 20,
+    "merge_seconds": 30,
+    "cooldown_seconds": 60,
+    "hysteresis_ratio": 0.85
+  },
+  "synthetic_seeds": [1701, 2867, 4733],
+  "synthetic_steps": 4800,
+  "synthetic_events": [[600, 660], [1550, 1610], [2500, 2600], [3500, 3580]],
+  "synthetic_vus_slice": [550, 700],
+  "synthetic_vus_max_buffer": 12
+}
