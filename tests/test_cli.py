@@ -13,7 +13,8 @@ runner = CliRunner()
 def test_help() -> None:
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0, result.output
-    assert all(text in result.output for text in ("check-config", "doctor", "--version"))
+    for option in ("check-config", "doctor", "--version"):
+        assert option in result.output, result.output
 
 
 def test_version() -> None:

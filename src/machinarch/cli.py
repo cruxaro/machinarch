@@ -10,7 +10,11 @@ import typer
 
 from machinarch.config import DEFAULT_CONFIG, ConfigError, load_config
 
-app = typer.Typer(help="Validate the Machinarch configuration and runtime.", add_completion=False)
+app = typer.Typer(
+    help="Validate the Machinarch configuration and runtime.",
+    add_completion=False,
+    rich_markup_mode=None,
+)
 
 ConfigPath = Annotated[Path, typer.Option("--config", help="Path to a local TOML file.")]
 
