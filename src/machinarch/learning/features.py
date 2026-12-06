@@ -78,19 +78,28 @@ class Feature:
     values: Vector | None
     ewma_residual: Vector | None
     reason: str | None
+    window: Vector | None = None
 
 
 class FeatureEngine:
     """One-observation update. Partition changes must call reset."""
 
     def __init__(
-        self, window: int, cadence: int, gap_factor: float, alpha: float, flatline_after: int
+        self,
+        window: int,
+        cadence: int,
+        gap_factor: float,
+        alpha: float,
+        flatline_after: int,
+        *,
+        temporal: bool = False,
     ) -> None:
         self.window = window
         self.gap_seconds = int(cadence * gap_factor)
         self.elapsed_cap = window * cadence
         self.flatline_after = flatline_after
-        self.history = np.empty((window, len(ANALOG)), dtype=np.float64)
+        self.temporal = temporal
+        self.history = np.empty((window, len(ANALOG) + (2 if temporal else 0)), dtype=np.float64)
         weights = (1 - alpha) ** np.arange(window - 1, -1, -1, dtype=np.float64)
         self.weights = weights / weights.sum()
         self.rolling = np.asarray(ROLLING)
@@ -148,6 +157,9 @@ class FeatureEngine:
                 None,
                 item.measurement_reason or "missing_measurement",
             )
+        if self.temporal and (item.comp not in (0, 1) or item.outlet not in (0, 1)):
+            self._clear()
+            return Feature(ordinal, clock, regime, 0, None, None, "invalid_measurement")
         analog = np.asarray(item.analog, dtype=np.float64)
         if not np.isfinite(analog).all() or (np.abs(analog) > NUMERIC_LIMIT).any():
             self._clear()
@@ -160,7 +172,7 @@ class FeatureEngine:
             self.flatline_runs = np.where(analog == previous, self.flatline_runs + 1, 1)
         mask = sum(1 << int(i) for i in np.flatnonzero(self.flatline_runs >= self.flatline_after))
         self.previous_analog = analog
-        values = residual = None
+        values = residual = sequence = None
         reason = None
         if gap:
             reason = "gap_reset"
@@ -168,6 +180,13 @@ class FeatureEngine:
             reason = "warmup"
         elif regime not in STABLE:
             reason = "unsupported_regime"
+        elif self.temporal:
+            # Skip the oldest reading and append the current, causally aligned input.
+            sequence = np.empty_like(self.history)
+            indexes = (self.cursor + np.arange(1, self.window)) % self.window
+            sequence[:-1] = self.history[indexes]
+            sequence[-1, : len(ANALOG)] = analog
+            sequence[-1, -2:] = (cast(float, item.comp), cast(float, item.outlet))
         else:
             # Ring history excludes the current reading until its prior-state deviation is computed.
             prior = np.roll(self.history, -self.cursor, axis=0)
@@ -196,10 +215,12 @@ class FeatureEngine:
                     ),
                 )
             )
-        self.history[self.cursor] = analog
+        self.history[self.cursor, : len(ANALOG)] = analog
+        if self.temporal:
+            self.history[self.cursor, -2:] = (cast(float, item.comp), cast(float, item.outlet))
         self.cursor = (self.cursor + 1) % self.window
         self.count = min(self.window, self.count + 1)
-        return Feature(ordinal, clock, regime, mask, values, residual, reason)
+        return Feature(ordinal, clock, regime, mask, values, residual, reason, sequence)
 
     def transform(self, observations: Iterable[Observation]) -> Iterator[Feature]:
         for observation in observations:

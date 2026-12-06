@@ -38,8 +38,21 @@ jobs:
       - name: Audit locked dependencies against PyPI
         shell: bash
         run: |
-          uv export --quiet --locked --no-emit-project -o "${RUNNER_TEMP}/machinarch-requirements.txt"
-          uv run --no-sync pip-audit --strict --disable-pip --require-hashes -s pypi -r "${RUNNER_TEMP}/machinarch-requirements.txt"
+          uv export --quiet --locked --no-hashes --no-emit-project -o "${RUNNER_TEMP}/machinarch-requirements.txt"
+          # PyPI lists advisories for the public PyTorch version, including the matching CPU build.
+          uv run --no-sync python - "${RUNNER_TEMP}/machinarch-requirements.txt" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          requirements = Path(sys.argv[1])
+          exported = requirements.read_text(encoding="utf-8")
+          requirements.write_text(
+              re.sub(r"(?m)^(torch==\d+\.\d+\.\d+)\+cpu(?=\s|$)", r"\1", exported),
+              encoding="utf-8",
+          )
+          PY
+          uv run --no-sync pip-audit --strict --disable-pip --no-deps -s pypi -r "${RUNNER_TEMP}/machinarch-requirements.txt"
       - name: Build and verify the installed wheel
         shell: bash
         run: |
@@ -53,6 +66,7 @@ jobs:
           uv run --no-sync machinarch doctor
           uv run --no-sync python -m machinarch --version
           uv run --no-sync machinarch protocol validate
+          uv run --no-sync machinarch protocol validate --neural
           uv run --no-sync machinarch runs list
           uv run --no-sync machinarch dataset list
           uv run --no-sync machinarch synthetic generate --fault dropout --steps 8 --start 2 --length 2

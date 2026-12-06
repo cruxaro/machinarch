@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from itertools import batched
 from pathlib import Path
 from typing import Annotated, cast
+from typing import Protocol as Interface
 
 import numpy as np
 from numpy.typing import NDArray
@@ -116,7 +117,9 @@ class PartitionRecord(Manifest):
 
 
 class PartitionStream:
-    def __init__(self, data: Data, phase: Partition, cadence: int) -> None:
+    def __init__(
+        self, data: Data, phase: Partition, cadence: int, *, temporal: bool = False
+    ) -> None:
         protocol = data.protocol
         self.data, self.phase = data, phase
         self.begin, self.end = protocol.split(data.dataset).bounds(phase)
@@ -127,6 +130,7 @@ class PartitionStream:
             protocol.gap_factor,
             protocol.ewma_alpha,
             protocol.flatline_after,
+            temporal=temporal,
         )
         self.digest = hashlib.sha256()
         self.rows = self.eligible = self.flagged = 0
@@ -240,6 +244,18 @@ class Scores:
     values: dict[DetectorId, Numeric]
 
 
+class WindowScorer(Interface):
+    @property
+    def kind(self) -> DetectorId: ...
+
+    @property
+    def samples(self) -> dict[Regime, int]: ...
+
+    def reset(self) -> None: ...
+
+    def score_windows(self, batch: tuple[Feature, ...]) -> Numeric: ...
+
+
 REGIMES = tuple(Regime)
 REGIME_CODES = {regime.value: index for index, regime in enumerate(REGIMES)}
 
@@ -264,7 +280,9 @@ def _score_batch(batch: tuple[Feature, ...], models: list[Model]) -> dict[Detect
 
 
 def _frame(
-    batch: tuple[Feature, ...], scores: dict[DetectorId, Numeric], models: list[Model]
+    batch: tuple[Feature, ...],
+    scores: dict[DetectorId, Numeric],
+    models: list[Model | WindowScorer],
 ) -> pl.DataFrame:
     columns = [
         pl.Series("source_row", [row.source_row for row in batch], dtype=pl.Int64),
@@ -333,24 +351,34 @@ def score_partition(
     cadence: int,
     models: list[Model],
     folder: Path,
+    *,
+    temporal: WindowScorer | None = None,
 ) -> ScoringRecord:
     from machinarch.telemetry.ingest import peak_rss
 
     if pl.thread_pool_size() > data.limits.max_workers:
         raise DatasetError("Polars thread pool exceeds max_workers")
     folder.mkdir()
-    for model in models:
+    if temporal is not None and models:
+        raise DatasetError("temporal scores require their own scoring pass")
+    scorers: list[Model | WindowScorer] = [*models] if temporal is None else [temporal]
+    for model in scorers:
         model.reset()
     started = time.perf_counter()
-    stream = PartitionStream(data, phase, cadence)
+    stream = PartitionStream(data, phase, cadence, temporal=temporal is not None)
     parts, size = [], 0
-    detectors = [model.kind for model in models]
+    detectors = [model.kind for model in scorers]
     digest = hashlib.sha256()
     batch_rows = min(data.limits.max_batch_rows, 8192, data.limits.max_memory_mib * 32)
     for index, batch in enumerate(batched(stream, batch_rows)):
         if index >= MAX_SCORE_PARTS:
             raise DatasetError("score part budget exhausted")
-        frame = _frame(batch, _score_batch(batch, models), models)
+        score_values = (
+            _score_batch(batch, models)
+            if temporal is None
+            else {temporal.kind: temporal.score_windows(batch)}
+        )
+        frame = _frame(batch, score_values, scorers)
         _digest_frame(digest, frame, detectors)
         filename = f"scores-{index:05d}.parquet"
         path = folder / filename

@@ -166,6 +166,8 @@ def load(
     detector: DetectorId,
     expected_meta: FileDigest | None = None,
 ) -> Model:
+    if detector not in REQUIRED:
+        raise DatasetError("unsupported classical artifact detector")
     path = registry(path)
     meta = path / "model.json"
     if expected_meta is not None and hash_file(meta, MANIFEST_LIMIT) != expected_meta:

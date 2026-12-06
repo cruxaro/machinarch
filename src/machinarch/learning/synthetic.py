@@ -31,10 +31,14 @@ def events(protocol: Protocol, partition: Partition) -> tuple[Event, ...]:
     )
 
 
-def observations(protocol: Protocol, partition: Partition) -> Iterator[Observation]:
+def observations(
+    protocol: Protocol, partition: Partition, *, test_seed: int | None = None
+) -> Iterator[Observation]:
     index = PARTITIONS.index(partition)
     clock, _ = protocol.synthetic.bounds(partition)
-    rng = np.random.default_rng(protocol.synthetic_seeds[index])
+    if test_seed is not None and partition != "test":
+        raise ValueError("a holdout seed is only for the test partition")
+    rng = np.random.default_rng(protocol.synthetic_seeds[index] if test_seed is None else test_seed)
     noise = np.zeros(7)
     for step in range(protocol.synthetic_steps):
         loaded = int((step // REGIME_STEPS) % 2 == 0)

@@ -74,6 +74,14 @@ The experiment registry records dataset and split digests, feature schema, sourc
 
 M2 uses capped per-regime training reservoirs and native numerical threads are limited to one in training and scoring. Score partitions are bounded to two million rows, 2,048 parts and 256 MiB of compressed output. Evaluation reads bounded score columns for one partition. NumPy, BLAS, DuckDB, Polars and Python allocations contribute separately to total RSS, which is measured where supported.
 
+## M3 temporal model and evaluation contract
+
+The M3 JSON experiment is byte-pinned independently of the accepted M2 protocol. A causal 12-row window contains seven ordered analog measurements and the two raw valve bits. The shared feature engine controls eligibility, partition and gap resets, chronology and warm-up. A current unknown or transition regime yields an unavailable score. The temporal window stores no labels or identifying metadata as tensor features.
+
+The neural registry uses strict JSON and bounded Safetensors, loaded only into the supported local architecture. It records trained weights and fit/monitor digests, normalization, device, seed, calibration candidates, and validation and held-out score manifests. Test comparators reuse verified M2 run state and thresholds. The fresh holdout has a separate ledger identity and can only be scored with identified frozen models and thresholds.
+
+Training caps each regime at 4,000 fit and 1,500 monitor windows, uses one numerical thread and at most eight epochs, and checks a 180 s per-model training deadline at batch boundaries. Inference uses batches of at most 256 windows. Weights are capped at 1 MiB. Score partitions retain the M2 256 MiB storage cap, and artifacts are only published on successful completion. Process peak RSS is measured independently of allocator and storage limits.
+
 ## v0.1.0 target
 
 The [roadmap](docs/roadmap.md) sequences the remaining work. Evaluation claims require the protocol in [docs/evaluation.md](docs/evaluation.md), documented dataset provenance, and reproducible detector artifacts.

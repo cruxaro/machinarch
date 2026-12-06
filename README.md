@@ -62,6 +62,27 @@ The other detector options are `ewma`, `pca`, and `isolation-forest`. A benchmar
 
 By default, each calibration, held-out score, and evaluation publishes atomically under the ignored `runs/` registry. Use `--runs-dir` for an alternate local registry. Runs contain split hashes, validation calibration, numeric model state, Parquet scores, incident JSON, and integrity information. All M2 commands use local files. See the [frozen evaluation protocol](docs/evaluation.md).
 
+## Train and compare the temporal autoencoder
+
+M3 adds a compact causal TCN with a bounded 12 × 9 input, an explicit latent bottleneck, and only local weights. CPU is the default. MPS requires `--device mps` on both training and held-out scoring.
+
+```sh
+uv run --no-sync machinarch protocol validate --neural
+uv run --no-sync machinarch train metropt3 --detector tcn-autoencoder --device cpu --seed 1749 --experiment machinarch-tcn-v1
+uv run --no-sync machinarch score --run RUN_ID
+uv run --no-sync machinarch evaluate --run RUN_ID
+uv run --no-sync machinarch runs inspect RUN_ID
+```
+
+To compare all three neural seeds, pass the ID of a completed M2 benchmark using the default alarm policy and the same dataset. The synthetic fresh holdout reuses those baseline models and thresholds, along with the calibrated neural models.
+
+```sh
+uv run --no-sync machinarch benchmark metropt3 --neural --classical-run METROPT3_M2_RUN --device cpu --exploratory-source-clock
+uv run --no-sync machinarch benchmark synthetic --neural --classical-run SYNTHETIC_M2_RUN --device cpu --fresh-holdout
+```
+
+The original `benchmark DATASET` command still runs M2. Neural reports are published separately in `runs/`, with cohort comparisons under `runs/.comparisons/`. [M3 experiment](docs/evaluation.md#m3-temporal-experiment)
+
 ## Development
 
 ```sh

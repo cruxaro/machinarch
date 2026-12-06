@@ -14,8 +14,14 @@ The model input adapter uses verified observations and per-reading validity from
 
 Training publishes a calibrated run along with validation scores. Test scoring verifies this frozen run and publishes independent Parquet parts. Evaluation reads those scores to publish alarms, coverage and label-appropriate metrics. Internal registries use immutable stage directories and content digests. Neither labels nor unverified annotation assumptions enter the feature or fit interfaces.
 
+## M3 temporal model
+
+The shared causal feature state can emit synchronized analog and valve windows along the same replay path used for M2. Training samples bounded regime reservoirs and separates fit and monitor observations chronologically inside training. PyTorch fits a single causal encoder and decoder on CPU by default. Inference runs in evaluation and inference mode and emits one endpoint reconstruction score.
+
+M3 calibrates with the accepted M2 alarm policy. A comparison reads verified original M2 scores and performs an independent fresh synthetic scoring pass with the saved numeric models and thresholds. Safetensors only supplies weights to a fixed local architecture. The experiment registry keeps neural evidence and new holdout identities alongside earlier runs.
+
 ## Later milestones
 
-M3 adds the compact temporal convolutional autoencoder. M4 adds a loopback-only FastAPI and SSE stream with bounded queues and recovery semantics. M5 uses React, TypeScript and Apache ECharts to inspect signals, validity and alarms. M6 verifies the complete release.
+M4 adds a loopback-only FastAPI and SSE stream with bounded queues and recovery semantics. M5 uses React, TypeScript and Apache ECharts to inspect signals, validity and alarms. M6 verifies the complete release.
 
 Keep sensor faults and missingness separate from machine anomaly scores. Missing and invalid scores carry a reason and an absent value.

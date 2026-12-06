@@ -22,6 +22,12 @@ Model artifacts use strict JSON metadata and bounded little-endian float64 NPY a
 
 Registry paths are local and validated. Protocol, model and calibration hashes bind scoring to a run. Test and evaluation artifacts are published atomically. Hashes provide integrity relative to the trusted run manifest and cannot establish publisher identity. Score-series storage and model arrays have independent byte limits. M2 exposes local CLI commands.
 
+## M3 controls
+
+Neural artifact metadata is strict and bound by its run hash. Safetensors bytes are bounded and hashed before decoding. Validate exact tensor names, shapes, float32 byte counts, offsets, and finiteness before constructing the supported local model. The loader accepts no paths or executable layers from tensor metadata. CPU is the default and MPS requires explicit selection.
+
+The archived dependency lock controls installed wheel hashes. PyPI publishes advisory metadata for the public PyTorch version, so the audit maps the official `+cpu` distribution to that same public release. The CPU index remains explicit in the lock for Linux and Windows. M3 maintains a separate test ledger and publishes only completed scoring and evaluation stages. File hashes establish integrity relative to trusted manifests.
+
 ## Requirements for later milestones
 
 - Keep replay deterministic. Record stable ordering and tie-breaks, resolved config, dependency versions, input and artifact digests, and seeds. Specify floating-point comparison tolerances where exact cross-platform replay is unsupported.

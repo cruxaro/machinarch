@@ -29,6 +29,7 @@ class DetectorId(StrEnum):
     FOREST = "isolation-forest"
     CONSTANT = "constant"
     RANDOM = "seeded-random"
+    TCN = "tcn-autoencoder"
 
 
 CLASSICAL = (DetectorId.MAD, DetectorId.EWMA, DetectorId.PCA, DetectorId.FOREST)
@@ -288,6 +289,8 @@ def fit(
     training: dict[Regime, tuple[Numeric, Numeric]],
     protocol: Protocol,
 ) -> Model:
+    if kind is DetectorId.TCN:
+        raise DatasetError("the temporal detector requires sequence training")
     state: dict[Regime, State] = {}
     samples = {}
     for regime_index, regime in enumerate(STABLE):

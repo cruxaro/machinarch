@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-dependencies = ["duckdb>=1.5,<2", "numpy>=2.2,<3", "polars>=1.36,<2", "pydantic>=2.12,<3", "scikit-learn>=1.9,<2", "typer>=0.21,<1"]
+dependencies = ["duckdb>=1.5,<2", "numpy>=2.2,<3", "polars>=1.36,<2", "pydantic>=2.12,<3", "scikit-learn>=1.9,<2", "safetensors>=0.6,<1", "torch>=2.10,<3", "typer>=0.21,<1"]
 
 [project.scripts]
 machinarch = "machinarch.cli:app"
@@ -39,3 +39,11 @@ files = ["src", "tests", "examples"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-config --strict-markers"
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
