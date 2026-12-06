@@ -59,7 +59,7 @@ jobs:
           with zipfile.ZipFile(next(Path("dist").glob("*.whl"))) as wheel:
               path = "machinarch/workstation_dist/licenses/frontend-notices.txt"
               notices = wheel.read(path).decode()
-              assert all(name in notices for name in ("react-dom@", "echarts@", "zrender@"))
+              assert all(f"\n{name} " in notices for name in ("react-dom", "echarts", "zrender"))
               assert any(name.endswith("/licenses/THIRD_PARTY_NOTICES.md")
                          for name in wheel.namelist())
           PY
