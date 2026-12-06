@@ -9,7 +9,7 @@ from hypothesis import strategies as st
 from numpy.typing import NDArray
 
 from machinarch.config import ResourceLimits
-from machinarch.learning.artifacts import MAX_ARRAY_BYTES, export, load
+from machinarch.learning.artifacts import MAX_ARRAY_BYTES, _read_array, export, load
 from machinarch.learning.detectors import CLASSICAL, DetectorId, fit
 from machinarch.learning.features import FEATURES, Feature, FeatureEngine, Observation
 from machinarch.learning.metrics import (
@@ -279,3 +279,25 @@ def test_causal_features_of_bounded_values_are_finite(values: list[float]) -> No
     features = list(engine().transform(point(index, value) for index, value in enumerate(values)))
     last: NDArray[np.float64] | None = features[-1].values
     assert last is not None and np.isfinite(last).all()
+
+
+def test_array_parser_consumes_the_verified_snapshot(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "state.npy"
+    array = np.array([2.0, 3.0], dtype="<f8")
+    np.save(path, array, allow_pickle=False)
+    expected = hash_file(path, MAX_ARRAY_BYTES)
+    original = Path.open
+    reads = 0
+
+    def single_read(file: Path, mode: str = "r") -> object:
+        nonlocal reads
+        if file == path:
+            reads += 1
+            assert reads == 1
+        return original(file, mode)
+
+    monkeypatch.setattr(Path, "open", single_read)
+    np.testing.assert_array_equal(_read_array(path, expected), array)
+    assert reads == 1

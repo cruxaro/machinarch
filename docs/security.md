@@ -52,3 +52,7 @@ Model and dataset registries stay read-only during serving. Separate drift and e
 Only exact shell paths and content-named build files are publicly readable. The production loader validates the bounded built inventory at startup and caches only listed bytes and media types. It does not resolve user-controlled paths on requests. The API guard still validates literal Host and same-origin Origin on shell and asset requests. API routes keep bearer authentication and the explicit control header. The default production process serves both surfaces.
 
 The shell sends no-store caching, anti-framing, no-referrer and MIME protections. CSP permits local scripts, connections, images, fonts and style sheets. Inline style attributes support the Canvas widget and chart sizing. CSP disables inline scripts, eval, objects, remote origins and forms. Hashed static assets use immutable caching. Fetch sends the credential in the Authorization header from volatile tab memory. The app has no browser persistence, cookies, analytics, or service worker. Lock and refresh clear the credential. [Browser verification and usage](workstation.md)
+
+## Release review
+
+The maintainers reviewed acquisition, local path validation, deserialization, authentication, browser delivery, replay limits and evidence export. Classical model parsing consumes the bounded byte snapshot that was hashed, matching the neural loader integrity boundary. The findings are from a focused maintainership review. [Release verification](release-verification.md)

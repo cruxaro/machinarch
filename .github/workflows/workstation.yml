@@ -46,6 +46,23 @@ jobs:
         run: |
           npm --prefix workstation run build
           uv build --no-build-isolation
+          .venv/bin/python - <<'PY'
+          import tarfile
+          import zipfile
+          from pathlib import Path
+
+          with tarfile.open(next(Path("dist").glob("*.tar.gz"))) as source:
+              names = {name.split("/", 1)[-1] for name in source.getnames()}
+              assert {"uv.lock", "machinarch.toml", "workstation/package-lock.json",
+                      "workstation/src/main.tsx", "assets/brand/wordmark.svg",
+                      "THIRD_PARTY_NOTICES.md"} <= names
+          with zipfile.ZipFile(next(Path("dist").glob("*.whl"))) as wheel:
+              path = "machinarch/workstation_dist/licenses/frontend-notices.txt"
+              notices = wheel.read(path).decode()
+              assert all(name in notices for name in ("react-dom@", "echarts@", "zrender@"))
+              assert any(name.endswith("/licenses/THIRD_PARTY_NOTICES.md")
+                         for name in wheel.namelist())
+          PY
           export UV_PROJECT_ENVIRONMENT=.package-env
           uv sync --locked --no-dev --no-install-project
           uv pip install --python .package-env --no-deps dist/*.whl

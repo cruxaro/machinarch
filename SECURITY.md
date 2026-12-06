@@ -4,4 +4,4 @@ Report suspected vulnerabilities privately to the repository owner. Use the repo
 
 Include the affected commit, relevant platform, impact, and a minimal reproduction using synthetic inputs. Keep industrial telemetry, credentials and sensitive logs out of the report.
 
-Machinarch is experimental and has no certification for industrial safety or control. The current development milestone is the only maintained code line.
+Machinarch is experimental and has no certification for industrial safety or control. The 0.1.0 prerelease is the current maintained code line. See the [local trust model](docs/security.md) for supported deployment and artifact assumptions.

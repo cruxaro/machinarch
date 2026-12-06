@@ -113,3 +113,5 @@ The sustained 660,116-row loopback TCN replay took 58.85 s with 455 MiB peak RSS
 The training-derived score PSI on the final 512 scored values was 1.893 for loaded operation and 0.104 for off or offloaded operation. The diagnostic describes differences from the training score distribution among observations in that regime. Score drift, physical feature drift and telemetry quality are presented separately. The local verification matched 69 saved model metadata, score and report manifests, neural weights, comparisons and held-out ledger files before and after replay.
 
 MetroPT-3 annotation alignment remains unresolved. M4 checks equivalence to the saved decisions and reports. Authoritative detection accuracy remains unavailable. [Streaming protocol and reproduction commands](streaming.md)
+
+The 0.1.0 release checks saved artifacts and selected parity runs without refitting accepted models or changing thresholds. [Release verification](release-verification.md)

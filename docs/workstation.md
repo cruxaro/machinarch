@@ -66,3 +66,5 @@ Barlow Condensed, IBM Plex Sans and IBM Plex Mono are Latin WOFF2 builds from th
 - Chromium is the tested browser. The frontend Playwright job runs on Linux against the installed production wheel and isolated synthetic fixtures. The Python matrix remains cross-platform. Browser verification does not download MetroPT-3 or create production models in CI.
 
 Developers can run `npm --prefix workstation run types:generate` after changing the committed OpenAPI contract. The focused verification workflow runs type checking, lint, Vitest, production build, npm audit, and real loopback Playwright tests. Run the separate accepted-artifact browser screenshots using `M5_ACCEPTED_CHECKOUT`, `M5_VISUAL_DIR`, and `M5_TEST_PYTHON` with the Playwright configuration. These measurements and screenshots stay local.
+
+The release includes a tested wheel workflow with no Node runtime requirement. [Release installation](install.md)

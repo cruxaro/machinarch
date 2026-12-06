@@ -1,7 +1,9 @@
 """Strict validation of non-executable detector artifacts."""
 
+import hashlib
 from collections.abc import Mapping
 from importlib.metadata import version
+from io import BytesIO
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -19,6 +21,7 @@ from machinarch.telemetry.acquire import (
     hash_file,
     read_manifest,
     registry,
+    regular_file,
     write_manifest,
 )
 from machinarch.telemetry.metropt import Regime
@@ -105,9 +108,13 @@ def export(
 
 
 def _read_array(path: Path, expected: FileDigest) -> Numeric:
-    if hash_file(path, MAX_ARRAY_BYTES) != expected:
+    if expected.bytes > MAX_ARRAY_BYTES:
+        raise DatasetError("model array exceeds the artifact size limit")
+    with regular_file(path).open("rb") as source:
+        payload = source.read(expected.bytes + 1)
+    if len(payload) != expected.bytes or hashlib.sha256(payload).hexdigest() != expected.sha256:
         raise DatasetError(f"artifact digest mismatch: {path.name}")
-    with path.open("rb") as stream:
+    with BytesIO(payload) as stream:
         if np.lib.format.read_magic(stream) != (1, 0):
             raise DatasetError("unsupported model array format")
         # Parse the bounded NPY header before requesting any allocation.
@@ -124,10 +131,8 @@ def _read_array(path: Path, expected: FileDigest) -> Numeric:
         count = shape[0] if len(shape) == 1 else shape[0] * shape[1]
         if count * 8 != expected.bytes - stream.tell():
             raise DatasetError("model array length disagrees with header")
-        raw = stream.read(count * 8 + 1)
-    if len(raw) != count * 8:
-        raise DatasetError("truncated model array")
-    result = np.frombuffer(raw, dtype="<f8").reshape(shape)
+        offset = stream.tell()
+    result = np.frombuffer(payload, dtype="<f8", offset=offset).reshape(shape)
     if not np.isfinite(result).all() or (np.abs(result) > 1e24).any():
         raise DatasetError("unsafe numeric model array")
     return result
@@ -169,10 +174,12 @@ def load(
     if detector not in REQUIRED:
         raise DatasetError("unsupported classical artifact detector")
     path = registry(path)
-    meta = path / "model.json"
-    if expected_meta is not None and hash_file(meta, MANIFEST_LIMIT) != expected_meta:
+    meta = read_manifest(path / "model.json")
+    if expected_meta is not None and (
+        len(meta) != expected_meta.bytes or hashlib.sha256(meta).hexdigest() != expected_meta.sha256
+    ):
         raise DatasetError("model metadata hash mismatch")
-    artifact = Artifact.model_validate_json(read_manifest(meta))
+    artifact = Artifact.model_validate_json(meta)
     if (
         artifact.detector != detector
         or artifact.feature_schema_sha256 != SCHEMA_HASH

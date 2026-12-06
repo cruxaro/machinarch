@@ -5,7 +5,7 @@ description = "Local-first industrial telemetry and anomaly analysis"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/machinarch/learning/LICENSE.aeon.txt"]
 dependencies = ["duckdb>=1.5,<2", "fastapi>=0.115,<1", "numpy>=2.2,<3", "polars>=1.36,<2", "pydantic>=2.12,<3", "scikit-learn>=1.9,<2", "safetensors>=0.6,<1", "torch>=2.10,<3", "typer>=0.21,<1", "uvicorn>=0.34,<1"]
 
 [project.scripts]
@@ -47,3 +47,32 @@ torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
+
+
+[tool.uv.build-backend]
+source-include = [
+  "uv.lock",
+  "machinarch.toml",
+  "CHANGELOG.md",
+  "SECURITY.md",
+  "THIRD_PARTY_NOTICES.md",
+  "docs/**",
+  "assets/brand/**",
+  "workstation/package.json",
+  "workstation/package-lock.json",
+  "workstation/index.html",
+  "workstation/*.config.*",
+  "workstation/tsconfig.json",
+  "workstation/scripts/**",
+  "workstation/src/**",
+  "workstation/e2e/**",
+]
+source-exclude = [
+  "/artifacts",
+  "/data",
+  "/runs",
+  "/workstation/dist",
+  "/workstation/node_modules",
+  "/workstation/test-results",
+  "/workstation/playwright-report",
+]

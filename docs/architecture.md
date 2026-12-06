@@ -1,6 +1,6 @@
 # Architecture
 
-## Implemented through M1
+## Telemetry and storage
 
 Typer supplies the CLI. Pydantic validates configuration, typed samples, and manifests. The UCI acquisition path is explicit and bounded. Ingest and queries work from local files.
 
@@ -28,6 +28,6 @@ The replay registry loads verified dataset and run inputs. A framework-independe
 
 React routes share an in-memory session store and a single authenticated fetch-based SSE connection. Vite builds the app into optional Python package assets. The existing loopback request guard authorizes exact public shell and asset paths, and retains API authentication. The chart system uses one Canvas renderer with synchronized panes and bounded source observations. Experiments and evaluation project verified saved artifacts without fitting or recalibrating models. [Workstation architecture and commands](workstation.md)
 
-M6 verifies the complete release.
+The source distribution includes build prerequisites and the production wheel packages the workstation. The same FastAPI process serves static assets and authenticated API traffic. [Installation](install.md)
 
 Keep sensor faults and missingness separate from machine anomaly scores. Missing and invalid scores carry a reason and an absent value.
