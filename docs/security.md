@@ -16,6 +16,12 @@ DuckDB runs in memory against an exact allowlist of local Parquet paths. Externa
 
 Source and normalization staging each have a 512 MiB budget. DuckDB spill has a separate 512 MiB cap. These budgets and row batch sizes are engine limits. Measured peak RSS includes native and host-language allocations outside DuckDB's memory manager.
 
+## M2 controls
+
+Model artifacts use strict JSON metadata and bounded little-endian float64 NPY arrays. The loader verifies array file hashes and byte counts, caps the header and dimensions, checks the exact dtype before reading values, and rejects object arrays and non-finite state. Forest validation rejects cycles, incompatible node counts, invalid feature indices, disconnected or shared children, and excessive depth. PCA validates normalization, dimensions and the projection basis. Model inference loads no executable objects. Scikit-learn's required transitive dependencies include joblib and cloudpickle. Machinarch does not call their serialization or loading interfaces.
+
+Registry paths are local and validated. Protocol, model and calibration hashes bind scoring to a run. Test and evaluation artifacts are published atomically. Hashes provide integrity relative to the trusted run manifest and cannot establish publisher identity. Score-series storage and model arrays have independent byte limits. M2 exposes local CLI commands.
+
 ## Requirements for later milestones
 
 - Keep replay deterministic. Record stable ordering and tie-breaks, resolved config, dependency versions, input and artifact digests, and seeds. Specify floating-point comparison tolerances where exact cross-platform replay is unsupported.

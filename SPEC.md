@@ -66,6 +66,14 @@ An analog flatline bit is set from the configured number of consecutive identica
 
 Ingest processes at most the smallest of `max_batch_rows`, 16,384, and 32 rows per configured memory MiB in a batch. It uses one Polars worker by default and rejects an already configured pool larger than `max_workers`. DuckDB applies `max_workers`, `max_memory_mib`, and a 512 MiB spill limit. Raw CSV ingestion caps lines at 4 KiB and rows at two million. Each Parquet phase uses at most 2,048 parts and 512 MiB, with a 64 MiB cap per part. Lower batch settings can exhaust the part count before a full import. There is no hard guarantee on total process RSS. The report measures process high-water RSS where the operating system exposes it.
 
+## M2 model and run contract
+
+The packaged protocol JSON is checked against its frozen hash at startup. M2 accepts the verified, source-local MetroPT-3 artifact or the separate seeded process simulation. Each training, validation and test partition receives clean feature state, and validation and test exclude the frozen embargo. The training-only cadence, bounded causal feature schema and assessment rules are specified in [the evaluation protocol](docs/evaluation.md).
+
+The experiment registry records dataset and split digests, feature schema, source commit, runtime versions, resource settings, model state and the validation alarm budget. Held-out scoring may only use that immutable calibration. Published score parts contain nullable scores and explicit unavailability reasons, suspected flatline flags, source ordinals, clock coordinates and regime codes. Logical scoring digests serialize fixed-width little-endian values in source order with normalized null representations and score rounding to 10 decimal places. Artifact digests verify physical bytes.
+
+M2 uses capped per-regime training reservoirs and native numerical threads are limited to one in training and scoring. Score partitions are bounded to two million rows, 2,048 parts and 256 MiB of compressed output. Evaluation reads bounded score columns for one partition. NumPy, BLAS, DuckDB, Polars and Python allocations contribute separately to total RSS, which is measured where supported.
+
 ## v0.1.0 target
 
 The [roadmap](docs/roadmap.md) sequences the remaining work. Evaluation claims require the protocol in [docs/evaluation.md](docs/evaluation.md), documented dataset provenance, and reproducible detector artifacts.

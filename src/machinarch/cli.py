@@ -10,6 +10,14 @@ import typer
 
 from machinarch.config import DEFAULT_CONFIG, ConfigError, load_config
 from machinarch.m1_cli import dataset_app, replay, synthetic_app
+from machinarch.m2_cli import (
+    benchmark_run,
+    evaluate_run,
+    protocol_app,
+    runs_app,
+    score_model,
+    train_model,
+)
 
 app = typer.Typer(
     help="Inspect local telemetry, datasets, configuration and runtime.",
@@ -20,6 +28,12 @@ app = typer.Typer(
 app.add_typer(dataset_app, name="dataset")
 app.add_typer(synthetic_app, name="synthetic")
 app.command()(replay)
+app.add_typer(protocol_app, name="protocol")
+app.add_typer(runs_app, name="runs")
+app.command("train")(train_model)
+app.command("score")(score_model)
+app.command("evaluate")(evaluate_run)
+app.command("benchmark")(benchmark_run)
 
 ConfigPath = Annotated[Path, typer.Option("--config", help="Path to a local TOML file.")]
 

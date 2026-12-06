@@ -52,5 +52,7 @@ jobs:
           uv run --no-sync machinarch check-config --config machinarch.toml
           uv run --no-sync machinarch doctor
           uv run --no-sync python -m machinarch --version
+          uv run --no-sync machinarch protocol validate
+          uv run --no-sync machinarch runs list
           uv run --no-sync machinarch dataset list
           uv run --no-sync machinarch synthetic generate --fault dropout --steps 8 --start 2 --length 2

@@ -1,6 +1,6 @@
 # Machinarch
 
-Machinarch is a local-first industrial telemetry and anomaly analysis engine. M1 acquires MetroPT-3, verifies its provenance, normalizes the CSV into wide Parquet, and provides bounded DuckDB queries and deterministic offline replay. It flags telemetry quality problems and summarizes compressor valve states. It also generates labeled synthetic sensor and acquisition faults.
+Machinarch is a local-first industrial telemetry and anomaly analysis engine. M1 acquires MetroPT-3, verifies its provenance, normalizes the CSV into wide Parquet, and provides bounded DuckDB queries and deterministic offline replay. It flags telemetry quality problems and summarizes compressor valve states. It also generates labeled synthetic sensor and acquisition faults. M2 adds four causal classical detectors, frozen validation calibration, and standalone real and synthetic evaluation.
 
 Machinarch is an experimental analytical system. It has no certification for industrial safety or control.
 
@@ -44,6 +44,23 @@ uv run --no-sync python examples/generate_synthetic_telemetry.py
 ```
 
 The scenario stream begins with the seed, affected channels, exact half-open interval, and expected behavior. It supports separate missing, dropout, spike, drift, stuck, duplicate, reorder, and invalid-digital scenarios. The legacy generator reproduces the original [12 synthetic records](examples/synthetic_telemetry.jsonl). Synthetic observations are independent of real benchmark evidence.
+
+## Train, score, and evaluate
+
+```sh
+uv run --no-sync machinarch protocol validate
+uv run --no-sync machinarch train metropt3 --detector mad
+uv run --no-sync machinarch score --run RUN_ID
+uv run --no-sync machinarch evaluate --run RUN_ID
+uv run --no-sync machinarch benchmark metropt3
+uv run --no-sync machinarch benchmark synthetic
+uv run --no-sync machinarch runs list
+uv run --no-sync machinarch runs inspect RUN_ID
+```
+
+The other detector options are `ewma`, `pca`, and `isolation-forest`. A benchmark also scores constant and seeded random references. `--budget` fixes incidents per observed day before training and validation. Use `--exploratory-source-clock` at real run creation to include explicitly conditional interval overlap. Test thresholds come only from the frozen validation result. The local test ledger rejects changes to the model, threshold, or alarm policy after the first held-out score for that detector.
+
+By default, each calibration, held-out score, and evaluation publishes atomically under the ignored `runs/` registry. Use `--runs-dir` for an alternate local registry. Runs contain split hashes, validation calibration, numeric model state, Parquet scores, incident JSON, and integrity information. All M2 commands use local files. See the [frozen evaluation protocol](docs/evaluation.md).
 
 ## Development
 
