@@ -1,4 +1,4 @@
-"""Offline command-line entry points."""
+"""Machinarch command-line entry points."""
 
 import platform
 import sys
@@ -9,12 +9,17 @@ from typing import Annotated
 import typer
 
 from machinarch.config import DEFAULT_CONFIG, ConfigError, load_config
+from machinarch.m1_cli import dataset_app, replay, synthetic_app
 
 app = typer.Typer(
-    help="Validate the Machinarch configuration and runtime.",
+    help="Inspect local telemetry, datasets, configuration and runtime.",
     add_completion=False,
     rich_markup_mode=None,
 )
+
+app.add_typer(dataset_app, name="dataset")
+app.add_typer(synthetic_app, name="synthetic")
+app.command()(replay)
 
 ConfigPath = Annotated[Path, typer.Option("--config", help="Path to a local TOML file.")]
 
@@ -31,7 +36,7 @@ def main(
         bool, typer.Option("--version", callback=_show_version, is_eager=True, help="Show version.")
     ] = False,
 ) -> None:
-    """Machinarch foundation commands."""
+    """Machinarch telemetry commands."""
 
 
 @app.command()

@@ -2,10 +2,12 @@
 
 | Milestone | Scope |
 | --- | --- |
-| M0 | Configuration, offline CLI, typed telemetry, synthetic fixture, brand assets, governance and CI |
-| M1 | Local ingestion, verified MetroPT-3 source handling, bounded deterministic replay, Polars, DuckDB, Parquet and NumPy |
-| M2 | Classical detector baselines, evaluation protocol, and safe artifact handling with scikit-learn |
-| M3 | One compact temporal convolutional autoencoder with PyTorch and Safetensors, evaluated against classical baselines |
-| M4 | Loopback-only FastAPI and SSE, plus React, TypeScript and Apache ECharts for local inspection |
+| M0 | Foundation |
+| M1 | Telemetry and data quality |
+| M2 | Classical ML and evaluation |
+| M3 | Deep learning |
+| M4 | Streaming and reliability |
+| M5 | Industrial workstation |
+| M6 | Final verification and release |
 
-Install dependencies when their milestone needs them. v0.1.0 targets local analytical use and reproducible evaluation. NASA C-MAPSS is outside this release scope.
+M2 builds the classical detectors and evaluates them with the frozen protocol. M3 adds the temporal convolutional autoencoder. M4 adds local streaming with FastAPI and SSE and verifies reliability under interruptions and load. M5 builds the workstation in React, TypeScript, and Apache ECharts. M6 verifies and packages the release. Install dependencies when the relevant milestone begins.

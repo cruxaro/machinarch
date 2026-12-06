@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-dependencies = ["pydantic>=2.12,<3", "typer>=0.21,<1"]
+dependencies = ["duckdb>=1.5,<2", "numpy>=2.2,<3", "polars>=1.36,<2", "pydantic>=2.12,<3", "typer>=0.21,<1"]
 
 [project.scripts]
 machinarch = "machinarch.cli:app"

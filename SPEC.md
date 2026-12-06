@@ -4,7 +4,7 @@
 
 The Python distribution and executable are both named `machinarch`. The version comes from installed distribution metadata. The executable and `python -m machinarch` share the CLI. CPython 3.12 is the supported runtime.
 
-The CLI exposes `--help`, `--version`, `check-config`, and `doctor`. Commands use local inputs and make no network requests. The configuration path defaults to `machinarch.toml` in the working directory. Operational failures exit 1 and command-line usage errors exit 2.
+The foundation CLI exposes `--help`, `--version`, `check-config`, and `doctor`. Commands use local inputs and make no network requests. The configuration path defaults to `machinarch.toml` in the working directory. Operational failures exit 1 and command-line usage errors exit 2.
 
 ### Configuration
 
@@ -17,7 +17,7 @@ The configuration is a regular UTF-8 TOML file of at most 65,536 bytes. Each fie
 | `resources.max_memory_mib` | Integer | 16 to 65,536 |
 | `resources.max_workers` | Integer | 1 to 64 |
 
-M0 validates resource settings. Later milestones will enforce these limits in their processing loops and storage engines.
+M1 applies these settings within the engine boundaries described below.
 
 ### Telemetry sample
 
@@ -32,6 +32,39 @@ Channel IDs use 1 to 64 lowercase ASCII letters and digits, start with a letter,
 | `sensor_fault` | Null | Measurement unavailable because of a sensor fault. |
 
 The synthetic JSON Lines envelope contains a `source` marker, a seed and the sample. A sensor fault is independent of a machine anomaly. Any future score uses its own validity contract. Missing or invalid scores require an absent value.
+
+## M1 telemetry contract
+
+### Registry and queries
+
+The registry uses fixed dataset identifiers. `raw/` contains the archive, extracted CSV, optional source PDF, and a version-1 provenance manifest. The manifest records SHA-256, byte counts, retrieval time and digest authority. The local baseline is anchored to the official HTTPS acquisition. UCI supplies no authoritative digest for this artifact in the checked source.
+
+`normalized/` contains numbered wide Parquet parts, an ingest report, a separate annotation manifest, and a version-1 registry manifest. The registry records the source hash, asset, per-part hash and row count, clock policy, quality settings, and logical replay digest. The report records original and canonical channel names, units and channel types. Publication occurs by renaming a completed staging directory after Parquet schema, row counts, order and logical digest have been checked.
+
+Dataset queries accept only a registered channel list and a half-open source-clock interval, bounded to 31 days and 1,000 returned rows. A query returns values, per-channel quality codes, clock flags and regime metadata. Replay iterates in `(clock_s, source_row)` order. `source_row` is the one-based acquisition ordinal, and `source_index` preserves the CSV index. `source_timestamp` keeps the input clock text. With no timezone assumption, `clock_s` is a civil ordering coordinate measured from 1970-01-01 in the same clock domain. An explicitly assumed timezone changes that coordinate to UTC seconds. The M0 sample adapter requires an explicit timezone to produce an aware timestamp.
+
+The logical digest hashes a UTF-8 JSON array per ordered row, each terminated by LF, using the version-1 column order, finite numeric values and explicit nulls. The digest is independent of read batch sizes. Per-part SHA-256 verifies physical artifact integrity.
+
+### Validity and rules
+
+| Code | Meaning | Stored value |
+| --- | --- | --- |
+| 0 | Valid finite measurement | Measurement |
+| 1 | Empty measurement | Null |
+| 2 | Non-numeric measurement | Null |
+| 3 | NaN or infinity | Null |
+| 4 | Digital value outside 0 or 1 | Null |
+| 5 | Outside a configured physical range | Null |
+
+No physical range is assumed by default. `dataset ingest --ranges` accepts a JSON object of canonical analog channels mapped to finite inclusive `minimum` and `maximum` endpoints and a `rationale` that identifies the source and units. Malformed reading tokens remain in the hashed raw CSV and can be located using `source_row`. A malformed header, index, timestamp, or record width aborts publication. The error identifies the offending data record where available. There is no separate growing quarantine.
+
+The clock regression flag compares consecutive source rows. Replayed rows sharing a time with an earlier source row are flagged as duplicates. They are conflicting when their measurements, quality codes, or raw invalid tokens differ from the first tied observation. The cadence is the most frequent positive chronological delta with ties resolved to the smaller delta. A gap is greater than 1.5 times that cadence. Estimated missing observations sum the rounded delta-to-cadence ratio minus one at gap boundaries. The estimate is not a count of verified missing records. Irregular positive deltas differ from the cadence.
+
+An analog flatline bit is set from the configured number of consecutive identical usable readings onward, defaulting to 60. Gaps and conflicting duplicates reset the applicable streaks, and digital channels are excluded. Flatlines are suspected sensor behavior and preserve the underlying value and validity. Bit positions follow the analog channels in CSV order.
+
+### Resource boundaries
+
+Ingest processes at most the smallest of `max_batch_rows`, 16,384, and 32 rows per configured memory MiB in a batch. It uses one Polars worker by default and rejects an already configured pool larger than `max_workers`. DuckDB applies `max_workers`, `max_memory_mib`, and a 512 MiB spill limit. Raw CSV ingestion caps lines at 4 KiB and rows at two million. Each Parquet phase uses at most 2,048 parts and 512 MiB, with a 64 MiB cap per part. Lower batch settings can exhaust the part count before a full import. There is no hard guarantee on total process RSS. The report measures process high-water RSS where the operating system exposes it.
 
 ## v0.1.0 target
 

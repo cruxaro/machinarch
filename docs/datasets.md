@@ -30,4 +30,16 @@ The GitHub repository carries GPL-3.0. The CSV data README describes experiments
 3. Inspect archive entries before extraction. Reject path traversal and enforce file count, byte and decompression limits. Hash the extracted source files, and verify those digests before subsequent imports.
 4. Record column names, row counts, timestamp coverage and ordering, duplicate and gap counts, and alignment with the versioned annotation file. Stop on unexplained drift. Version every normalization decision and its output manifest.
 
-M0 does not fetch real data or define checksums for uninspected files. Raw datasets and trained models stay out of Git. Keep MetroPT-3, any later SKAB results, and synthetic results in separately identified outputs. The checked-in synthetic fixture is only for schema and replay checks.
+The registry computes digests for the files it acquires. Raw datasets and trained models stay out of Git. Keep MetroPT-3, any later SKAB results, and synthetic results in separately identified outputs. The checked-in synthetic fixture is only for schema and replay checks.
+
+## M1 adapter and acquisition observations
+
+The dataset page's download button was verified against the official HTTPS endpoint used by `dataset fetch`. The archive contains `MetroPT3(AirCompressor).csv` and `Data Description_Metro.pdf`. The CSV has a blank leading index header, then `timestamp` and 15 named channels. The adapter also accepts `index` and `Unnamed: 0` as explicit leading index header variants, an optional UTF-8 BOM, and second-resolution clock text separated by a space or uppercase `T`. The remaining fields and field order must match the observed header, including `DV_eletric`. Units and original field names accompany the report. [UCI download endpoint](https://archive.ics.uci.edu/static/public/791/metropt+3+dataset.zip)
+
+The full imported file has 1,516,948 rows and 15 channels. The PDF reports 15,169,480 points at 1 Hz and the catalog has inconsistent rate descriptions. The delivered CSV has a dominant observed delta of 10 seconds. Its clock strings span 2020-02-01 00:00:00 to 2020-09-01 03:59:50. Preserve them as source-local. The separate annotation manifest retains the original identifiers, local times and maintenance notes. It marks alignment unresolved even if a user elects a clock assumption for the CSV, because the annotations' clock basis and endpoint semantics remain unverified.
+
+### Operating regime evidence
+
+UCI describes `COMP` as active when there is no air intake and `DV_eletric` as active under load. The classifier uses `(COMP, DV_eletric) = (0, 1)` for loaded and `(1, 0)` for off or offloaded. It emits a transition marker on the first observation with a changed, unambiguous pair following another unambiguous pair. That marker identifies an observed state change and does not locate the physical switch inside the interval. Duplicate rows beyond the first, contradicting valve pairs, and unavailable valve measurements are unknown. Neither labels nor future observations drive this classifier. Motor-current values vary with operation and no cutoff has been validated for separating off from offloaded. [UCI variable notes](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset)
+
+Acquisition retains the source archive, CSV, and PDF in an append-only application registry. Hashes establish local integrity relative to that accepted acquisition. Synthetic scenarios use a separate asset identity and report sensor or acquisition corruption without assigning machine-process anomaly labels.

@@ -6,6 +6,16 @@ The CLI has no network listener, data transfer, or artifact loading. Its TOML lo
 
 GitHub Actions uses commit-pinned actions, read-only repository permission and no persisted checkout credentials. The audit step queries advisory metadata from the same PyPI service used for dependency resolution, using exact locked versions and hashes. It fails on advisory or lookup errors. Tests and package smoke checks use local files. No industrial datasets or service credentials are required by the workflow.
 
+## M1 controls
+
+Download uses verified HTTPS, an allowlisted UCI origin, at most two redirects per attempt, a 15-second network timeout, a 120-second streaming deadline per attempt, and at most three attempts. A read already in progress remains subject to the network timeout. A 256 MiB cap applies separately to the downloaded archive and its total expansion. ZIP directory size, member count, path, type, encryption, compression method, expansion ratio, and emitted bytes are checked before publication.
+
+The immutable application registry never replaces a published raw acquisition. Fetch and ingest stage beside their destinations so a completed directory is atomically visible. A process killed before cleanup can leave an ignored temporary directory. The fixed final directory names and committed manifests define completeness. Verify SHA-256 before every raw import and normalized read. The local user controls the directory and its trust anchors.
+
+DuckDB runs in memory against an exact allowlist of local Parquet paths. External access, automatic extension installation and loading, and unsigned extensions are disabled. The configuration is locked before dataset queries. Query values are bound parameters, and column identifiers come from the fixed channel registry. The CLI exposes no SQL entry point or network listener.
+
+Source and normalization staging each have a 512 MiB budget. DuckDB spill has a separate 512 MiB cap. These budgets and row batch sizes are engine limits. Measured peak RSS includes native and host-language allocations outside DuckDB's memory manager.
+
 ## Requirements for later milestones
 
 - Keep replay deterministic. Record stable ordering and tie-breaks, resolved config, dependency versions, input and artifact digests, and seeds. Specify floating-point comparison tolerances where exact cross-platform replay is unsupported.

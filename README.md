@@ -1,12 +1,12 @@
 # Machinarch
 
-Machinarch is a local-first foundation for industrial telemetry and anomaly analysis. **M0** provides offline configuration validation, runtime diagnostics, a typed telemetry record, and a reproducible synthetic fixture.
+Machinarch is a local-first industrial telemetry and anomaly analysis engine. M1 acquires MetroPT-3, verifies its provenance, normalizes the CSV into wide Parquet, and provides bounded DuckDB queries and deterministic offline replay. It flags telemetry quality problems and summarizes compressor valve states. It also generates labeled synthetic sensor and acquisition faults.
 
 Machinarch is an experimental analytical system. It has no certification for industrial safety or control.
 
-## Run locally
+## Install and check the runtime
 
-Use CPython 3.12, uv 0.13.13 or newer, and a checkout on non-synced local storage. From the repository root, run the following commands. The first command installs the locked dependencies.
+Use CPython 3.12.16 and uv 0.13.13 or newer in a non-synced checkout.
 
 ```sh
 uv sync --locked
@@ -16,17 +16,34 @@ uv run --no-sync machinarch check-config --config machinarch.toml
 uv run --no-sync machinarch doctor
 ```
 
-Both subcommands default to `machinarch.toml` in the working directory and accept `--config PATH`. Exit status 0 indicates success, 1 indicates a configuration or runtime failure, and 2 indicates invalid CLI usage. The CLI runs offline. The doctor prints local environment and configuration diagnostics without transmitting them.
+The foundation commands use local inputs. Configuration defaults to `machinarch.toml` in the working directory. Exit status 0 indicates success, 1 indicates an operational failure, and 2 indicates CLI usage errors.
 
-The [configuration schema](SPEC.md) and [example TOML](machinarch.toml) define the accepted fields. Resource limits are validated settings for future processing stages. M0 runs no telemetry processing jobs and does not train models, serve an API, or expose a frontend.
-
-## Synthetic example
+## Import and inspect MetroPT-3
 
 ```sh
+uv run --no-sync machinarch dataset fetch metropt3
+uv run --no-sync machinarch dataset verify metropt3
+uv run --no-sync machinarch dataset ingest metropt3 --revision "$(git rev-parse HEAD)"
+uv run --no-sync machinarch dataset inspect metropt3
+uv run --no-sync machinarch dataset list
+uv run --no-sync machinarch dataset query metropt3 --start 2020-02-01T00:00:00 --end 2020-02-01T00:05:00 --channel tp2 --channel comp --limit 30
+uv run --no-sync machinarch replay metropt3
+```
+
+Only explicit acquisition contacts UCI. The dataset commands default to the ignored `data/` directory. Use `--data-dir` to select a registry outside the checkout when importing independently under different quality or clock assumptions. The registry publishes a raw acquisition and a normalized artifact once per dataset. An ingest attempt against an existing artifact fails without replacing it.
+
+Source clocks are unzoned by default. Use `--timezone` only for an explicit assumption. For repeated daylight-saving hours, `--ambiguous reject` is the default. `earlier` and `later` select the corresponding UTC instant. Nonexistent local times are rejected. `UTC` works on all platforms. Other IANA zones require a host timezone database available to Python's `zoneinfo`.
+
+See the [dataset and source notes](docs/datasets.md) and the [M1 contract](SPEC.md) for limits, quality flags, and regime rules. The registry stores the machine-readable ingestion report next to the published Parquet.
+
+## Synthetic fault fixtures
+
+```sh
+uv run --no-sync machinarch synthetic generate --fault stuck --channel oil_temperature --start 8 --length 12
 uv run --no-sync python examples/generate_synthetic_telemetry.py
 ```
 
-The fixed seed reproduces [12 synthetic records](examples/synthetic_telemetry.jsonl), including a missing reading and a sensor fault. These records exercise the schema and have no benchmark interpretation.
+The scenario stream begins with the seed, affected channels, exact half-open interval, and expected behavior. It supports separate missing, dropout, spike, drift, stuck, duplicate, reorder, and invalid-digital scenarios. The legacy generator reproduces the original [12 synthetic records](examples/synthetic_telemetry.jsonl). Synthetic observations are independent of real benchmark evidence.
 
 ## Development
 
@@ -38,13 +55,9 @@ uv run --no-sync pytest -q
 uv build --no-build-isolation
 ```
 
-CI runs these checks, audits locked versions through PyPI, and smoke-tests the installed wheel on Linux, macOS, and Windows. [Quality workflow](.github/workflows/quality.yml)
-
-## Project references
+CI uses small local synthetic inputs on Linux, macOS and Windows. The FIFO check requires POSIX and the named-timezone DST check requires a host IANA database. The workflow audits locked dependencies through PyPI and smoke-tests the installed wheel. [Quality workflow](.github/workflows/quality.yml)
 
 - [Architecture](docs/architecture.md) and [roadmap](docs/roadmap.md)
-- [Evaluation protocol](docs/evaluation.md) and [dataset governance](docs/datasets.md)
-- [Security requirements](docs/security.md) and [reporting process](SECURITY.md)
-- [Brand guidelines and SVG assets](assets/brand/README.md)
-
-The project is licensed under [Apache-2.0](LICENSE).
+- [Dataset governance](docs/datasets.md) and [future evaluation](docs/evaluation.md)
+- [Security](docs/security.md) and [reporting](SECURITY.md)
+- [Brand guidelines](assets/brand/README.md) and [Apache-2.0 license](LICENSE)
