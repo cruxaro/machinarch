@@ -67,3 +67,27 @@ Validation calibration preserves the M2 budget of eight incidents per eligible o
 Average precision is scikit-learn's recall-increment-weighted precision. Trapezoidal PR-AUC integrates between curve points and is reported separately. The M2 constant reference's 0.532 trapezoidal area comes from tied scores and the curve endpoint convention. Its average precision equals the scored positive prevalence. VUS-PR continues to use only the frozen contiguous 150-row synthetic slice and the pinned aeon implementation. Its constant-score result of zero follows upstream. Machinarch suppresses the upstream warning and reports the result explicitly. [aeon pinned VUS source](https://github.com/aeon-toolkit/aeon/blob/e5c37bb0a54950b552df33546c47510fffa0752b/aeon/benchmarking/metrics/anomaly_detection/_vus_metrics.py#L312)
 
 M3 reports per-event observed and scored rows, signed times of pre-existing overlapping alarms, new post-onset activations, and separate miss and unscorable states. The legacy overlap calculation is kept under its own name. MetroPT-3 event reports are conditional on the explicit source-clock assumption and clock and endpoint evidence remains unresolved. Average precision and positive prevalence are withheld for MetroPT-3. Synthetic cases have reliable generator labels and remain separate.
+
+### Recorded CPU comparison
+
+The Apple M2 run used code commit `94af805bbbdda610b49e925007ceb2c789e3ae49`.
+Common coverage was 640,028 of 660,116 rows for MetroPT-3 and 4,745 of 4,800 for each synthetic case.
+The MetroPT-3 counts below are conditional source-local post-onset detections across two documented intervals.
+Synthetic detection counts are post-onset matches across four labeled events.
+
+| Model | MetroPT-3 incidents/day | MetroPT-3 conditional detections | Original synthetic AP | Original detections | Fresh synthetic AP | Fresh detections |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| MAD | 0.272 | 1/2 | 0.298 | 0/4 | 0.296 | 0/4 |
+| EWMA | 9.433 | 0/2 | 0.338 | 0/4 | 0.337 | 0/4 |
+| PCA | 1.184 | 2/2 | 0.747 | 1/4 | 0.739 | 1/4 |
+| Isolation Forest | 1.062 | 1/2 | 0.318 | 0/4 | 0.308 | 0/4 |
+| Constant | 0.000 | 0/2 | 0.063 | 0/4 | 0.063 | 0/4 |
+| Seeded random | 5.881 | 2/2 | 0.065 | 0/4 | 0.065 | 0/4 |
+| TCN 1749 | 0.136 | 1/2 | 0.943 | 2/4 | 0.937 | 2/4 |
+| TCN 3253 | 0.136 | 1/2 | 0.939 | 2/4 | 0.934 | 2/4 |
+| TCN 8123 | 0.123 | 1/2 | 0.939 | 2/4 | 0.939 | 2/4 |
+
+All six neural fits selected epoch 8. Each MetroPT-3 fit sampled 4,000 windows per regime and each internal monitor sampled 1,500 per regime.
+All three neural seeds matched one conditional MetroPT-3 event, while PCA matched both. Each neural seed detected two of the four events in each synthetic case.
+Isolation Forest exceeded the primary TCN on frozen-slice VUS-PR in both synthetic cases.
+The complete local reports retain each seed's training trace, validation candidates, test incident times, per-regime results, common-coverage comparisons, and execution measurements.
