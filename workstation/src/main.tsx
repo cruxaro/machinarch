@@ -55,7 +55,7 @@ function Workstation() {
         <div className="system-value"><span>Replay</span><strong>{state.session ? displayName(state.session.status) : 'Idle'}</strong></div>
       </div>
       <div className="mast-actions">
-        <span className="mono version">v{state.engine?.version ?? '0.1.0'}</span>
+        <span className="mono version">v{state.engine?.version ?? '0.2.0'}</span>
         {state.engine && <button className="compact" onClick={() => workbench.lock()}>Lock</button>}
       </div>
     </header>

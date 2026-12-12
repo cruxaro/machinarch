@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Receipt } from './api';
+import { Reviews } from './Reviews';
 import { Charts } from './Charts';
 import { fromFrame } from './chart-data';
 import { clockText, detectorName, displayName, number, short } from './format';
@@ -11,6 +12,7 @@ export default function Incidents() {
   const { session, incidents, frames, busy, engine } = useWorkbench();
   const [selection, select] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<{ key: string; data: Receipt } | null>(null);
+  const [reviewBundle, setReviewBundle] = useState<string | null>(null);
   const generation = session?.generation;
   const current = incidents.find(item => selection === session?.id + ':' + generation + ':' + item.id) ?? incidents[0];
   const key = session?.id + ':' + generation + ':' + current?.id;
@@ -18,14 +20,15 @@ export default function Incidents() {
     frame.clock_s <= current.end + 120) : [], [frames, current]);
   const channels = useMemo(() => engine?.channels.filter(channel => ['tp3', 'motor_current'].includes(channel.name)) ?? [], [engine]);
   const rows = useMemo(() => filtered.map(fromFrame), [filtered]);
-  const frame = filtered.find(item => item.clock_s === current?.start) ?? filtered.at(-1) ?? null;
+  const frame = filtered.find(item => item.session_id === session?.id && item.generation === generation &&
+    item.clock_s === current?.start && item.source_row === current?.first_row) ?? null;
   const synthetic = session?.dataset === 'synthetic';
 
   return <main id="main">
-    <PageTitle title="Incidents" detail="Investigate retained replay incidents and export bounded local evidence">
+    <PageTitle title="Incidents" detail="Investigate live incidents and review saved evidence bundles">
       <span className="tag">{generation ? 'Generation ' + generation : 'No active replay'}</span>
     </PageTitle>
-    <div className="incident-grid">
+    {session && <div className="incident-grid">
       <Panel title="Retained incidents" extra={<span className="mono count">{incidents.length} / 128</span>}>
         {incidents.length ? <Table label="Retained replay incidents" headers={['Incident', 'State', 'Confirmed', 'Observed end']}>
           {incidents.map(item => <tr key={item.id} className={item.id === current?.id ? 'selected' : undefined}>
@@ -42,13 +45,14 @@ export default function Incidents() {
           <Values data={{
             state: current.state, generation, confirmation_clock: clockText(current.start, synthetic),
             observed_end: clockText(current.end, synthetic), detector: detectorName(session.detector),
-            model: short(session.run), frozen_threshold: frame?.threshold ?? session.frame?.threshold,
-            source_rows: current.first_row + ' to ' + current.last_row, regime_at_selection: frame?.regime,
+            model: short(session.run), frozen_threshold: frame?.threshold,
+            source_rows: current.first_row + ' to ' + current.last_row, confirmation_regime: frame?.regime,
             quality: frame ? (frame.measurement_reason ?? (frame.flatline_mask ? 'Flatline suspected' : 'Usable readings')) : null,
           }} />
+          {!frame && <p className="note">The confirmation observation is outside retained browser history.</p>}
           <div className="panel-actions">
             <button className="primary" disabled={Boolean(busy)} onClick={() => { void workbench.export(current, session.generation).then(data => {
-              if (data) setReceipt({ key, data });
+              if (data) { setReceipt({ key, data }); setReviewBundle(data.bundle); }
             }); }}>Export evidence</button>
             {busy && <span role="status">{busy}</span>}
           </div>
@@ -56,12 +60,14 @@ export default function Incidents() {
           {receipt?.key === key && <div className="receipt" role="status">
             <strong>Evidence exported</strong><p className="mono">{receipt.data.bundle}</p>
             <p>{number(receipt.data.rows, 0)} rows · format {receipt.data.version}</p>
+            <a href="#saved-reviews">Open saved review</a>
             <code>machinarch incident verify artifacts/streaming/exports/{receipt.data.bundle}</code>
             <p className="note">Use your configured work directory if it differs from the default.</p>
           </div>}
         </> : <Empty>Select a confirmed, closing or finalized incident.</Empty>}
       </Panel>
-    </div>
+    </div>}
+    <Reviews key={reviewBundle ?? 'inventory'} initialBundle={reviewBundle} />
     {current && (rows.length ? <Charts key={key} scoring rows={rows} channels={channels} incidents={[current]} />
       : <p className="notice">This interval is outside retained browser history. The local evidence export can reconstruct the selected incident.</p>)}
     {current && <Attribution frame={frame} />}

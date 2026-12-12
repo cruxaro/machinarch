@@ -45,7 +45,9 @@ from machinarch.streaming.contract import (
 from machinarch.streaming.controller import Action, OpenSession, Service, ServiceError
 from machinarch.streaming.engine import MAX_REPLAY_ROWS, GapPolicy, PlaybackSpeed
 from machinarch.streaming.evidence import export
+from machinarch.streaming.intake_api import intake_router
 from machinarch.streaming.registry import SERVICE_DETECTORS, PartitionName, Registry
+from machinarch.streaming.review import review_router
 from machinarch.streaming.workstation import ASSET_PREFIX, Workstation
 from machinarch.telemetry.acquire import DatasetError, Manifest
 from machinarch.telemetry.metropt import CHANNEL_NAMES, CHANNELS
@@ -177,6 +179,22 @@ class LocalGuard:
             if body and values(b"content-type") != [b"application/json"]:
                 await error("json_content_type_required", 415)(scope, receive, send)
                 return
+
+            if body:
+
+                def unique(items: list[tuple[str, object]]) -> dict[str, object]:
+                    result: dict[str, object] = {}
+                    for key, value in items:
+                        if key in result:
+                            raise ValueError("duplicate JSON member")
+                        result[key] = value
+                    return result
+
+                try:
+                    json.loads(body.decode("utf-8"), object_pairs_hook=unique)
+                except (ValueError, RecursionError):
+                    await error("invalid_request", 422)(scope, receive, send)
+                    return
 
             async def buffered() -> Message:
                 nonlocal body
@@ -551,6 +569,9 @@ def create_app(
             lambda: export(registry.work_root, session, alarm, generation, horizon)
         )
         return response({"bundle": record.id, "rows": record.rows, "version": record.version})
+
+    app.include_router(intake_router(registry))
+    app.include_router(review_router(registry))
 
     schema = app.openapi()
     components = schema["components"]

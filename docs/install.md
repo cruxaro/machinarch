@@ -72,3 +72,8 @@ The optional source-local matching flag preserves the unresolved annotation assu
 ## Build from the source archive
 
 Extract the published source distribution in a separate directory. It contains the lockfiles, configuration, frontend sources, brand assets and OpenAPI schema. Run `uv sync --locked`, `npm --prefix workstation ci`, `npm --prefix workstation run build`, then `uv build --no-build-isolation`. The rebuilt production assets can be compared with the release wheel. Wheel-byte reproducibility is not assumed.
+
+
+## Opening 0.1.0 model artifacts
+
+The 0.2.0 loader accepts the 0.1.0 classical and neural artifact formats for the existing frozen protocols. It checks every recorded numerical dependency version, tensor or array layout, model metadata digest, training identity and protocol identity. The compatibility exception runs in one direction and applies only to these two Machinarch releases. Keep the original run directory and its manifests intact. An incompatible numerical dependency set requires the original locked environment for reproduction.

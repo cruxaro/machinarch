@@ -14,7 +14,7 @@ from safetensors import SafetensorError
 from safetensors.torch import load as read_tensors
 from safetensors.torch import save_file
 
-from machinarch.learning.artifacts import SHA, Commit, dependencies
+from machinarch.learning.artifacts import SHA, Commit, compatible_dependencies, dependencies
 from machinarch.neural.model import Autoencoder, NeuralModel, Normalization, select_device
 from machinarch.neural.protocol import EXPERIMENT_SHA256, Architecture, Device, Experiment, Seed
 from machinarch.neural.training import Prepared
@@ -208,7 +208,7 @@ def load(
         or metadata.seed != seed
         or metadata.device != device
         or metadata.commit_sha != commit
-        or metadata.dependencies != neural_dependencies()
+        or not compatible_dependencies(metadata.dependencies, neural_dependencies())
         or not metadata.supported_regimes
         or not metadata.supported_regimes.keys() <= {"loaded", "off_or_offloaded"}
         or not all(

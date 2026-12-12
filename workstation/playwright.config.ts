@@ -12,7 +12,7 @@ const env = { ...process.env, M5_E2E_DIRECTORY: directory } as Record<string, st
 
 export default defineConfig({
   testDir: 'e2e',
-  testMatch: process.env.M5_VISUAL_DIR ? 'visual.spec.ts' : 'workstation.spec.ts',
+  testMatch: process.env.M5_VISUAL_DIR ? 'visual.spec.ts' : ['workstation.spec.ts', 'review.spec.ts', 'intake.spec.ts'],
   workers: 1,
   timeout: 45_000,
   reporter: 'list',

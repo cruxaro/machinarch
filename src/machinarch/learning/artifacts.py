@@ -71,6 +71,15 @@ def dependencies() -> dict[str, str]:
     }
 
 
+def compatible_dependencies(recorded: dict[str, str], runtime: dict[str, str]) -> bool:
+    """The 0.2.0 loader retains the 0.1.0 numeric artifact format and scoring protocols."""
+    if recorded == runtime:
+        return True
+    if (recorded.get("machinarch"), runtime.get("machinarch")) != ("0.1.0", "0.2.0"):
+        return False
+    return {**recorded, "machinarch": "0.2.0"} == runtime
+
+
 def _filename(regime: Regime, key: str) -> str:
     return f"{regime.value}-{key}.npy"
 
@@ -190,7 +199,7 @@ def load(
         or artifact.tree_count != protocol.forest_trees
         or artifact.max_tree_samples != protocol.forest_samples
         or artifact.pca_components != protocol.pca_components
-        or artifact.dependencies != dependencies()
+        or not compatible_dependencies(artifact.dependencies, dependencies())
     ):
         raise DatasetError("model metadata is incompatible with this frozen run")
     if not set(artifact.sample_counts) <= {regime.value for regime in STABLE} or any(

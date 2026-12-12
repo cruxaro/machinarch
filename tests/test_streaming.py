@@ -1,6 +1,7 @@
 """Streaming correctness, reliability and artifact boundaries."""
 
 import asyncio
+import json
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -20,6 +21,7 @@ from machinarch.learning.protocol import PROTOCOL_SHA256, AlarmPolicy, frozen_pr
 from machinarch.neural.model import Autoencoder, NeuralModel, Normalization, execution
 from machinarch.neural.protocol import experiment
 from machinarch.streaming.alarms import IncidentMachine
+from machinarch.streaming.contract import QualityWindowReport
 from machinarch.streaming.controller import Journal, OpenSession, Service, ServiceError
 from machinarch.streaming.drift import MINIMUM, Drift, _bins, psi, reference
 from machinarch.streaming.engine import Cursor, delay, fault_observations, score_rows
@@ -51,7 +53,9 @@ def case(folder: Path, model: Model | NeuralModel) -> Loaded:
         10,
         policy(),
         PROTOCOL_SHA256,
-        {"metadata": GOOD_DIGEST},
+        {"metadata": GOOD_DIGEST, "weights": GOOD_DIGEST}
+        if model.kind == DetectorId.TCN
+        else {"model.json": GOOD_DIGEST},
         GOOD_DIGEST,
         "0" * 64,
         "1" * 40,
@@ -354,6 +358,10 @@ def test_seek_step_restart_isolation_and_evidence(loaded: Loaded, tmp_path: Path
                 await session.seek(180)
                 await session.control("step")
                 first = session.last_frame
+                first_quality = QualityWindowReport.model_validate(
+                    session.snapshot()["quality_window"]
+                )
+                assert first_quality.observed_rows == 181
                 assert first is not None and first["position"] == 181
                 assert other.playback.cursor.position == 0
                 session.rate = -float("inf")
@@ -366,6 +374,10 @@ def test_seek_step_restart_isolation_and_evidence(loaded: Loaded, tmp_path: Path
                 )
                 assert session.sequence == 2
                 assert session.playback.cursor.position == 181
+                assert (
+                    QualityWindowReport.model_validate(session.snapshot()["quality_window"])
+                    == first_quality
+                )
                 assert session.generation == 3
                 alarm = next(iter(session.playback.incidents.values()))
                 result = export(tmp_path, session, alarm, session.generation, 181)
@@ -377,6 +389,12 @@ def test_seek_step_restart_isolation_and_evidence(loaded: Loaded, tmp_path: Path
                 session.rate = -float("inf")
                 await session.control("restart")
                 assert session.playback.cursor.position == 0
+                assert (
+                    QualityWindowReport.model_validate(
+                        session.snapshot()["quality_window"]
+                    ).observed_rows
+                    == 0
+                )
                 assert not session.playback.incidents
                 await session.control("start")
                 await asyncio.sleep(0.04)
@@ -390,6 +408,50 @@ def test_seek_step_restart_isolation_and_evidence(loaded: Loaded, tmp_path: Path
             finally:
                 await session.close()
                 await other.close()
+
+    asyncio.run(run())
+
+
+def test_diagnostic_events_use_exact_prefixes_in_unpaced_batches(
+    loaded: Loaded, tmp_path: Path
+) -> None:
+    from threading import Event
+
+    from machinarch.streaming.controller import MAX_EVENT_BYTES, Session
+
+    async def run() -> None:
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            session = Session(
+                loaded, OpenSession("synthetic"), reference(loaded, tmp_path), worker, Event()
+            )
+            try:
+                # Deliberately straddle a publication boundary. A later row in
+                # the same worker batch must never leak into the earlier event.
+                await session.advance(7)
+                await session.advance(32)
+                records = [
+                    entry.message
+                    for entry in session.journal.events
+                    if b"event: drift\n" in entry.message
+                ]
+                assert len(records) == 2
+                for position, message in zip((1, 32), records, strict=True):
+                    assert len(message) < MAX_EVENT_BYTES
+                    data = json.loads(message.split(b"data: ", 1)[1])["data"]
+                    quality = QualityWindowReport.model_validate(data["quality_window"])
+                    assert data["generation"] == session.generation
+                    assert (
+                        data["position"]
+                        == quality.last_position
+                        == quality.observed_rows
+                        == position
+                    )
+                    assert data["available"] is True
+                    for series in data["by_regime"].values():
+                        assert series["score"]["observed_rows_in_window"] == position
+                assert session.playback.cursor.position == 39
+            finally:
+                await session.close()
 
     asyncio.run(run())
 

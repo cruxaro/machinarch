@@ -3,6 +3,7 @@ import { finite, integer } from './api';
 import type { RecordValue } from './api';
 import type { ChartRow } from './chart-data';
 import { Charts } from './Charts';
+import { IncomingTelemetry } from './IncomingTelemetry';
 import { channelName, clockLabel, clockText, displayName, number, quality } from './format';
 import { Empty, PageTitle, Panel, Table, Values, useReport, useWorkbench } from './ui';
 
@@ -54,9 +55,10 @@ export default function Telemetry() {
     ? current.filter(key => key !== channel) : [...current, channel]);
 
   return <main id="main">
-    <PageTitle title="Telemetry" detail="Inspect verified MetroPT-3 observations within a source-time interval">
-      <span className="tag">{metro?.available ? 'Verified local artifact' : 'Dataset unavailable'}</span>
+    <PageTitle title="Telemetry" detail="Review incoming observations and query the verified historical registry">
+      <span className="tag">{metro?.available ? 'MetroPT-3 verified' : 'MetroPT-3 unavailable'}</span>
     </PageTitle>
+    <IncomingTelemetry />
     <Panel title="Historical query">
       <form onSubmit={event => {
         event.preventDefault();

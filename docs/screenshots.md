@@ -16,6 +16,12 @@ The plotted readings are from *MetroPT-3 Dataset* by Narjes Davari, Bruno Veloso
 
 ![Retained synthetic replay incident and evidence controls](images/incidents.png)
 
+### Saved review after restart
+
+![Verified synthetic incident review with revision and expanded evidence identity](images/incident-review.png)
+
+The service restarted after the handoff. The workstation reopened the local bundle and read revision 2 without an active replay. The manifest identity ties the displayed note to the exported evidence.
+
 ## Evaluation
 
 ![Verified fresh synthetic holdout and event comparison](images/evaluation.png)
@@ -23,3 +29,10 @@ The plotted readings are from *MetroPT-3 Dataset* by Narjes Davari, Bruno Veloso
 ## Experiments
 
 ![Saved synthetic runs and verified model metadata](images/experiments.png)
+
+
+## Incoming telemetry
+
+The Telemetry page shows a synthetic local collector, the finalized watermark, a pressure trace and quality for the captured values. The missing and range-rejected readings remain gaps. The screenshot was produced by the running local API and Chromium from the intake acceptance fixture.
+
+![Incoming telemetry with a synthetic device, one pressure trace and a quality table.](images/incoming-telemetry.png)

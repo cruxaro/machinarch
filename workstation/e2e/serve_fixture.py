@@ -27,7 +27,7 @@ def main() -> None:
     repo = os.environ.get("M5_ACCEPTED_CHECKOUT")
     data_root = Path(repo) / "data" if repo else root / "data"
     runs_root = Path(repo) / "runs" if repo else root / "runs"
-    if repo is None:
+    if repo is None and not Registry(data_root, runs_root, root).run_ids():
         protocol = frozen_protocol()
         data = Data("synthetic", protocol, limits)
         run = train(

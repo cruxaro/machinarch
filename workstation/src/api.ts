@@ -1,6 +1,8 @@
 import type { components, paths } from './api.generated';
 
 type Schemas = components['schemas'];
+export type ReviewPage = Schemas['ReviewPage'];
+export type SavedReview = Schemas['SavedReview'];
 export type Frame = Schemas['TelemetryFrame'];
 export type Session = Schemas['SessionState'];
 export type SessionOpen = paths['/api/v1/replay/sessions']['post']['requestBody']['content']['application/json'];
@@ -29,6 +31,10 @@ export const identity = (value: unknown): value is string =>
 const labels: Record<string, string> = {
   authentication_required: 'Enter the current local credential.',
   engine_unavailable: 'The local engine is unavailable. Check that Machinarch is serving.',
+  review_revision_conflict: 'A newer review was saved. Load it before editing again.',
+  review_evidence_changed: 'The evidence manifest has changed. This review cannot be saved against it.',
+  review_storage_full: 'The local review store is full.',
+  review_store_unavailable: 'The local review store could not be opened.',
   incompatible_api: 'The workstation and local API versions differ.',
   operation_rate_limited: 'The engine is busy. Try again shortly.',
   local_artifact_or_operation_failed: 'The operation failed. Check the verified local dataset and saved model.',

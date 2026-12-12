@@ -58,7 +58,7 @@ A durable event has a decimal SSE `id`, a typed `event` and one JSON `data` line
 | `incident` | Confirmed or closing incident and generation. A later update can extend or reopen the same provisional incident. |
 | `incident_finalized` | Final confirmed interval with generation |
 | `data_quality` | Position, source row, reasons, gap and flatline flags |
-| `drift` | Advisory training-referenced input and score diagnostics by regime |
+| `drift` | Generation, replay position, full quality window and advisory training-referenced input and score diagnostics by regime. Emitted at the first replay row and every 32 rows. |
 | `replay_completion` | Last observed position |
 | `error` | Stable error code and, where available, the failing replay position |
 | `heartbeat` | Empty payload during idle delivery |
@@ -71,6 +71,14 @@ The high threshold uses strict exceedance. A consecutive high run becomes a cand
 
 An excursion enters closing when it leaves hysteresis. It can merge with a later confirmation inside the configured merge horizon. The merged result keeps the original start and extends the end. A separate confirmation inside cooldown is suppressed. A gap, unscorable row, stop or end of stream finalizes a pending incident. A closing incident finalizes once the telemetry watermark passes its merge horizon. Closing and merging preserve the accepted offline records. The current end is visible in incident snapshots and each close, confirmation or finalization event.
 
+## Replay quality and drift freshness
+
+Session snapshots expose `quality_window` for the most recent 512 attempted replay rows, including unscorable rows. It carries first and last replay positions, source rows and source clocks. A seek reconstructs the same window as replaying its prefix. A restart empties it. Between periodic `drift` events, fetch the session snapshot for the current window.
+
+Each channel reports valid, missing and invalid row counts. Their sum is `reported_rows`. Adding `unreported_rows` gives `observed_rows`. The compact synthetic source reports nine channels, so the other six accrue unreported rows. The window also counts rows by regime, unscored rows by reason, and observed gap boundaries. Time with no incoming observations has no row denominator. MetroPT-3 uses source-local clocks. The synthetic generator uses UTC.
+
+For each profiled regime and series, PSI uses up to 512 contributing measurements and requires at least 64. The last 512 attempted replay rows give a separate coverage denominator. `contributing_rows_in_window` counts measurements of that series in that interval. `rows_since_contribution` measures age in replay rows. Freshness is `current` for a contribution from the latest row, `recent` for ages 1–511, `outside_window` from age 512, and `never_observed` until the first contribution. A retained PSI can therefore describe a historical population even when recent coverage is zero. The quality window is available even when the session lacks a training reference.
+
 ## Evidence format v1
 
 Bundles publish atomically below `artifacts/streaming/exports/` by default. A confirmed or finalized incident can be exported while retained. The export reconstructs the frozen prefix and includes the observed interval from confirmation through its current end. Long intervals exceeding the row or byte budget fail explicitly. Bundles contain these files.
@@ -80,7 +88,9 @@ Bundles publish atomically below `artifacts/streaming/exports/` by default. A co
 - `VERIFY.txt` explains verification and telemetry credit.
 - `manifest.json` hashes the three other files.
 
-Run `machinarch incident verify BUNDLE_DIRECTORY`. The verifier checks the exact inventory, file bounds, hashes and metadata, configuration digest and row accounting. SHA-256 verifies content relative to a trusted manifest. MetroPT-3 is attributed through the UCI source record and its CC BY 4.0 terms. [Dataset citation and license](datasets.md)
+Run `machinarch incident verify BUNDLE_DIRECTORY`. New version-2 bundles record the first and last replay positions. Verification checks every intervening position and matches the first and last observations to the incident’s source clock and acquisition ordinal. Acquisition ordinals can skip values in chronological replay. Each row must match the session, generation, run, detector, model metadata digest, threshold, clock basis and channel validity. The timestamps must agree with their clock coordinates. The verifier checks the inventory and configuration hashes and rejects duplicate JSON fields.
+
+A successful verification reports `version: 2` and `checks: replay_interval`. Historical version-1 bundles report `checks: historical_v1`. Their checks cover the inventory, stored bytes, configuration digest, row count and recorded bounds. Version 1 omits declared replay-position endpoints. Both versions compare the enclosed evidence with the supplied manifest. Independently authenticating the manifest or reproducing a score requires an external trust anchor or the original data and model. MetroPT-3 attribution and licensing are recorded in the [dataset guide](datasets.md).
 
 ## Limits
 

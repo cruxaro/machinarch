@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 candidate
+
+- Add authenticated, durable event-time intake with idempotent sample IDs, bounded reordering and UTC telemetry inspection.
+- Retain verified incident review across sessions and strengthen exported replay evidence.
+- Report recent quality and coverage separately from anomaly scores, and label stale drift inputs.
+
+
 ## 0.1.0
 
 Experimental prerelease.

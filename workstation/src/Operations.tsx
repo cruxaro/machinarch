@@ -31,16 +31,43 @@ function Drift({ data }: { data: unknown }) {
         const input = dict(dict(profile).inputs);
         return <tr key={key}><td>{displayName(key)}</td>{[input.tp3, input.oil_temperature,
           input.motor_current, dict(profile).score].map((item, index) =>
-          <td className="mono" key={index}>{number(dict(item).psi, 2)}</td>)}</tr>;
+          <td className="mono" key={index}>{number(dict(item).psi, 2)}{dict(item).freshness === 'outside_window' && <small> · Stale</small>}</td>)}</tr>;
       })}
     </Table> : <Empty>PSI appears when the replay has enough comparable observations in a supported regime.</Empty>}
     <p className="note">Each PSI compares recent input or score distributions with training data for the same regime.</p>
   </Panel>;
 }
 
+function ReplayQuality({ report }: { report: unknown }) {
+  const window = dict(report);
+  const rows = Number(window.observed_rows ?? 0);
+  const channels = dict(window.channels);
+  return <Panel title="Recent replay quality">
+    {rows > 0 ? <>
+      <Values data={{ observed_rows: rows, scored_rows: window.scored_rows,
+        unscored_rows: window.unscored_rows, gap_boundaries: window.gap_boundaries }} />
+      <details><summary>Channel coverage</summary>
+        <Table label="Channel quality counts in the current replay window"
+          headers={['Signal', 'Valid', 'Missing', 'Invalid', 'Unreported']}>
+          {Object.entries(channels).map(([name, report]) => {
+            const channel = dict(report);
+            return <tr key={name}><td>{displayName(name)}</td>
+              <td>{number(channel.valid_rows, 0)}</td><td>{number(channel.missing_rows, 0)}</td>
+              <td>{number(channel.invalid_rows, 0)}</td><td>{number(channel.unreported_rows, 0)}</td></tr>;
+          })}
+        </Table>
+      </details>
+      <p className="note">Counts use the most recent {rows} attempted observations in this generation.</p>
+    </> : <Empty>Coverage appears after the first observed frame.</Empty>}
+  </Panel>;
+}
+
 export default function Operations() {
   const state = useWorkbench();
   const active = state.session;
+  const sampledQuality = dict(state.drift?.quality_window);
+  const liveQuality = Number(sampledQuality.last_position ?? -1) >
+    Number(active?.quality_window?.last_position ?? -1) ? sampledQuality : active?.quality_window;
   const [selectedDataset, setDataset] = useState<SessionOpen['dataset'] | null>(null);
   const [modelKey, setModel] = useState('');
   const [device, setDevice] = useState<SessionOpen['device']>(active?.device ?? 'cpu');
@@ -151,6 +178,7 @@ export default function Operations() {
             artifact: frame ? short(frame.model_artifact_sha256) : null, retained_incidents: state.incidents.length }} />
         </Panel>
         <Attribution frame={frame} />
+        <ReplayQuality report={liveQuality} />
         <Drift data={state.drift ?? diagnostics.drift} />
         <Panel title="Replay diagnostics"><Values data={{
           delivery: active?.status, stream_events: state.streamEvents, reconnects: state.reconnects,

@@ -19,7 +19,7 @@ With assets available, `machinarch serve` serves both the static workstation and
 | --- | --- |
 | `/operations` | Select a saved detector, reconstruct and control replay, inspect synchronized source signals, quality, score, attribution and advisory PSI |
 | `/telemetry` | Query a bounded MetroPT-3 source-time interval and inspect registered channels, raw identities and validity |
-| `/incidents` | Inspect generation-scoped retained incidents and export local evidence |
+| `/incidents` | Inspect retained incidents, export evidence and reopen verified reviews |
 | `/evaluation` | Inspect accepted MetroPT-3, original synthetic and fresh synthetic reports |
 | `/experiments` | Inspect verified saved runs, model identities, thresholds, split bounds and provenance |
 
@@ -43,6 +43,14 @@ MetroPT-3 timestamps remain in the dataset's civil clock coordinates. MetroPT-3 
 The browser retains up to 2,048 recent replay observations and the engine's retained incident page. Canvas strips share a cursor and zoom over ordered samples, with original source clock labels and separate gap markers. Downsampling preserves local extrema and boundaries for gaps, missingness, regime changes and threshold crossings. The display shows retained and plotted counts when they differ. A broken stream draws no new line through lost history. Historical queries use keyset pagination on clock and source row, one page of at most 256 rows at a time, up to 32 pages for one view. Narrow the interval to continue beyond that client limit. No route loads the full normalized dataset.
 
 Incident context comes from the retained browser observations. Earlier context can be reconstructed by the engine's local evidence export, where the export budgets permit. The page reports the actual bundle ID. Verify the bundle under the configured work directory using `machinarch incident verify`. Model contributions explain score terms and do not establish causality.
+
+## Review a saved incident
+
+On Incidents, select a retained incident and choose **Export evidence**. **Open saved review** opens the exact exported bundle. Its confirmation clock and source rows identify the recorded incident. During replay, a browser can show confirmation-time signal or threshold detail only when it retained that exact observation. An export can reconstruct context after the browser drops earlier frames.
+
+Choose **Investigating** or **Reviewed**, add a handoff note of up to 500 characters and save. The workstation displays the saved revision. After a seek or server restart, reconnect and select the bundle under **Saved incident reviews**. Expand **Evidence identity** to compare its manifest SHA-256, session, generation and format. The server verifies each selected bundle, including supported older exports, before displaying or updating its review.
+
+The local review store keeps the latest disposition and note for up to 32 distinct bundles under the configured work directory. Copy both the exports and the review store when preserving this workspace with the service stopped. If another operator saves first, read your draft and choose **Discard draft and load latest review** before editing again. A changed manifest prevents a note from being attached to different evidence. A review describes operator handling. Detector scores and contributions retain their original interpretation.
 
 ## Build the wheel
 
