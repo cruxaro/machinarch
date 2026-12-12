@@ -196,7 +196,7 @@ export function Charts({
       <span className="mono">{row ? clockLabel(row.label) : 'No observation'}</span>
       <span title={brush} className="chart-brush">{brush}</span>
     </div>
-    {row && <div className="chart-values" aria-label="Selected numerical values">
+    {row && <div className="chart-values" role="group" aria-label="Selected numerical values">
       {strips.map(strip => <span key={strip.key}>{strip.label} <strong className="mono">{formatted(strip, row)}</strong></span>)}
     </div>}
   </section>;
