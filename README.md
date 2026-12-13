@@ -17,10 +17,10 @@ Machinarch is a local-first industrial anomaly detection engine for multivariate
 
 ## Quickstart
 
-Use Python 3.12.16, uv 0.13.13, Node.js 24.14.1 and npm 11.11 for the source build. This example prepares a seeded synthetic model explicitly and requires no industrial data.
+Use Python 3.12.16, uv 0.13.13, Node.js 24.14.1 and npm 11.11 for the source build. This example prepares a seeded synthetic model explicitly and requires no industrial data. Sign in to GitHub CLI with access to the private repository.
 
 ```sh
-git clone --branch v0.1.0 https://github.com/orivstelq/machinarch.git
+gh repo clone cruxaro/machinarch -- --branch v0.1.0
 cd machinarch
 uv sync --locked
 npm --prefix workstation ci

@@ -9,7 +9,7 @@ On macOS, use a native ARM64 terminal and Python when running on Apple Silicon. 
 ## Source install
 
 ```sh
-git clone --branch v0.1.0 https://github.com/orivstelq/machinarch.git
+gh repo clone cruxaro/machinarch -- --branch v0.1.0
 cd machinarch
 uv sync --locked
 npm --prefix workstation ci
@@ -24,7 +24,7 @@ Open `http://127.0.0.1:8765/operations`. Read the credential from the private CL
 
 ## Wheel install
 
-Download the wheel, source distribution and `SHA256SUMS` from the same GitHub prerelease. Verify both archives before installing by comparing the output of `shasum -a 256 machinarch-0.1.0-py3-none-any.whl machinarch-0.1.0.tar.gz` with the two entries in `SHA256SUMS`. On Linux, `sha256sum` produces the same hashes. On PowerShell, use `Get-FileHash -Algorithm SHA256` for each archive.
+Download the wheel, source distribution and `SHA256SUMS` from the [private v0.1.0 prerelease](https://github.com/cruxaro/machinarch/releases/tag/v0.1.0). Verify both archives before installing by comparing the output of `shasum -a 256 machinarch-0.1.0-py3-none-any.whl machinarch-0.1.0.tar.gz` with the two entries in `SHA256SUMS`. On Linux, `sha256sum` produces the same hashes. On PowerShell, use `Get-FileHash -Algorithm SHA256` for each archive.
 
 The source distribution supplies the configuration and locked runtime dependency set. The wheel supplies the application and workstation assets. The wheel workflow uses neither Node nor the original Git checkout.
 
@@ -33,14 +33,14 @@ tar -xzf machinarch-0.1.0.tar.gz
 uv sync --project machinarch-0.1.0 --locked --no-dev --no-install-project
 uv pip install --python machinarch-0.1.0/.venv --no-deps machinarch-0.1.0-py3-none-any.whl
 cd machinarch-0.1.0
-release_commit=$(git ls-remote https://github.com/orivstelq/machinarch.git 'refs/tags/v0.1.0^{}' | cut -f1)
+release_commit=7a820e39d55d8da6eff4df1d8125e39d8da44c36
 .venv/bin/machinarch check-config --config machinarch.toml
 .venv/bin/machinarch doctor
 .venv/bin/machinarch train synthetic --detector pca --revision "$release_commit"
 .venv/bin/machinarch serve --host 127.0.0.1 --port 8765
 ```
 
-The Git lookup is only for recording commit provenance on the synthetic run. Offline, use the full annotated tag target recorded in the release verification summary as `--revision`. In PowerShell, obtain that target with `$releaseCommit = (git ls-remote https://github.com/orivstelq/machinarch.git 'refs/tags/v0.1.0^{}').Split()[0]`. Invoke `.\.venv\Scripts\machinarch.exe` and pass `--revision $releaseCommit`.
+The example pins the original annotated tag’s commit. Pass that same full commit ID to `--revision` when you train from the wheel without a Git checkout. In PowerShell use `.\.venv\Scripts\machinarch.exe`.
 
 Open and authenticate to the same loopback URL as for the source workflow. Ctrl+C requests orderly shutdown and removes the active credential file. The wheel archive is substantially smaller than the installed environment, which includes PyTorch and the other runtime dependencies.
 
