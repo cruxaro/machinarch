@@ -9,7 +9,7 @@ On macOS, use a native ARM64 terminal and Python when running on Apple Silicon. 
 ## Source install
 
 ```sh
-gh repo clone cruxaro/machinarch -- --branch v0.1.0
+git clone --branch v0.1.0 https://github.com/cruxaro/machinarch.git
 cd machinarch
 uv sync --locked
 npm --prefix workstation ci
@@ -24,7 +24,7 @@ Open `http://127.0.0.1:8765/operations`. Read the credential from the private CL
 
 ## Wheel install
 
-Download the wheel, source distribution and `SHA256SUMS` from the [private v0.1.0 prerelease](https://github.com/cruxaro/machinarch/releases/tag/v0.1.0). Verify both archives before installing by comparing the output of `shasum -a 256 machinarch-0.1.0-py3-none-any.whl machinarch-0.1.0.tar.gz` with the two entries in `SHA256SUMS`. On Linux, `sha256sum` produces the same hashes. On PowerShell, use `Get-FileHash -Algorithm SHA256` for each archive.
+Download the wheel, source distribution and `SHA256SUMS` from the [v0.1.0 prerelease](https://github.com/cruxaro/machinarch/releases/tag/v0.1.0). Verify both archives before installing by comparing the output of `shasum -a 256 machinarch-0.1.0-py3-none-any.whl machinarch-0.1.0.tar.gz` with the two entries in `SHA256SUMS`. On Linux, `sha256sum` produces the same hashes. On PowerShell, use `Get-FileHash -Algorithm SHA256` for each archive.
 
 The source distribution supplies the configuration and locked runtime dependency set. The wheel supplies the application and workstation assets. The wheel workflow uses neither Node nor the original Git checkout.
 
